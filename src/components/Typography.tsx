@@ -6,7 +6,7 @@ type Props = TextProps & { children: React.ReactNode };
 export function ScreenTitle({ className, children, ...rest }: Props) {
   return (
     <Text
-      className={`font-display text-3xl font-bold tracking-tight text-ink ${className ?? ''}`}
+      className={`font-display text-3xl font-bold tracking-tight ${className?.includes('text-') ? '' : 'text-ink'} ${className ?? ''}`}
       {...rest}
     >
       {children}

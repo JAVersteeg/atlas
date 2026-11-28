@@ -1,4 +1,8 @@
 // Hand-written, not generated: update it with every migration.
+export type ExerciseCategory =
+  'abs' | 'back' | 'biceps' | 'chest' | 'legs' | 'shoulders' | 'triceps';
+export type ExerciseKind = 'weight_reps' | 'time';
+
 export interface Database {
   public: {
     Tables: {
@@ -7,6 +11,9 @@ export interface Database {
           id: string;
           name: string;
           position: number;
+          kind: 'yes_no' | 'numeric';
+          unit: string | null;
+          category: string | null;
           archived_at: string | null;
           created_at: string;
         };
@@ -14,6 +21,9 @@ export interface Database {
           id?: string;
           name: string;
           position?: number;
+          kind?: 'yes_no' | 'numeric';
+          unit?: string | null;
+          category?: string | null;
           archived_at?: string | null;
           created_at?: string;
         };
@@ -21,6 +31,9 @@ export interface Database {
           id?: string;
           name?: string;
           position?: number;
+          kind?: 'yes_no' | 'numeric';
+          unit?: string | null;
+          category?: string | null;
           archived_at?: string | null;
           created_at?: string;
         };
@@ -30,16 +43,19 @@ export interface Database {
         Row: {
           habit_id: string;
           day: string;
+          value: number | null;
           created_at: string;
         };
         Insert: {
           habit_id: string;
           day: string;
+          value?: number | null;
           created_at?: string;
         };
         Update: {
           habit_id?: string;
           day?: string;
+          value?: number | null;
           created_at?: string;
         };
         Relationships: [
@@ -52,8 +68,119 @@ export interface Database {
           },
         ];
       };
+      exercises: {
+        Row: {
+          id: string;
+          name: string;
+          category: ExerciseCategory;
+          kind: ExerciseKind;
+          bodyweight: boolean;
+          weight_step: number;
+          archived_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category: ExerciseCategory;
+          kind?: ExerciseKind;
+          bodyweight?: boolean;
+          weight_step?: number;
+          archived_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: ExerciseCategory;
+          kind?: ExerciseKind;
+          bodyweight?: boolean;
+          weight_step?: number;
+          archived_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      exercise_sets: {
+        Row: {
+          id: string;
+          exercise_id: string;
+          day: string;
+          position: number;
+          weight_kg: number;
+          reps: number | null;
+          seconds: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          exercise_id: string;
+          day: string;
+          position: number;
+          weight_kg?: number;
+          reps?: number | null;
+          seconds?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          exercise_id?: string;
+          day?: string;
+          position?: number;
+          weight_kg?: number;
+          reps?: number | null;
+          seconds?: number | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exercise_sets_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exercise_notes: {
+        Row: {
+          exercise_id: string;
+          day: string;
+          note: string;
+          created_at: string;
+        };
+        Insert: {
+          exercise_id: string;
+          day: string;
+          note: string;
+          created_at?: string;
+        };
+        Update: {
+          exercise_id?: string;
+          day?: string;
+          note?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exercise_notes_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      exercise_last_days: {
+        Row: {
+          exercise_id: string;
+          last_day: string;
+        };
+        Relationships: [];
+      };
+    };
     Functions: Record<string, never>;
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

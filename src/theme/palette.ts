@@ -48,6 +48,8 @@ export const palette = {
     softFg: '#FF9AAB',
     line: '#7A2A3C',
   },
+  // Pure white, for the header bar.
+  white: '#FFFFFF',
   // Garmin Connect's blue, for what comes from Garmin.
   garmin: '#11BFED',
 } as const;

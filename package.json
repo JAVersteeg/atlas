@@ -4,6 +4,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "dev": "node scripts/dev.mjs",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "check": "node scripts/check.mjs",
@@ -28,6 +29,7 @@
     "@supabase/supabase-js": "2.119.2",
     "date-fns": "4.4.0",
     "expo": "~58.1.0",
+    "expo-dev-client": "~58.0.22",
     "expo-font": "~58.0.12",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
