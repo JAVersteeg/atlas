@@ -80,6 +80,22 @@ export function useTodoLists() {
     return true;
   }, []);
 
+  const setFavorite = useCallback(async (listId: string, isFavorite: boolean): Promise<boolean> => {
+    const { error: updateError } = await supabase
+      .from('todo_lists')
+      .update({ is_favorite: isFavorite })
+      .eq('id', listId);
+    if (updateError) {
+      setError(SAVE_ERROR);
+      return false;
+    }
+    setLists((previous) =>
+      previous.map((list) => (list.id === listId ? { ...list, is_favorite: isFavorite } : list)),
+    );
+    setError(null);
+    return true;
+  }, []);
+
   /** Deletes the list and, with it, its todos. */
   const deleteList = useCallback(async (listId: string): Promise<boolean> => {
     const { error: deleteError } = await supabase.from('todo_lists').delete().eq('id', listId);
@@ -92,5 +108,5 @@ export function useTodoLists() {
     return true;
   }, []);
 
-  return { lists, isLoading, error, reload, addList, renameList, deleteList };
+  return { lists, isLoading, error, reload, addList, renameList, setFavorite, deleteList };
 }

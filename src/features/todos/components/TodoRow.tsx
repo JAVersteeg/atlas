@@ -15,6 +15,8 @@ interface TodoRowProps {
   listName: string | null;
   onToggle: (todoId: string, done: boolean) => void;
   onOpen: (todoId: string) => void;
+  /** The last row of its group has no divider under it. */
+  isLast?: boolean;
 }
 
 /** One todo: a check-off box, the title, and its due day, list and reminder. */
@@ -24,13 +26,15 @@ export const TodoRow = memo(function TodoRow({
   listName,
   onToggle,
   onOpen,
+  isLast = false,
 }: TodoRowProps) {
   const done = todo.completed_at !== null;
+  const unread = todo.opened_at === null && !done;
   const overdue = !done && todo.due_date !== null && todo.due_date < today;
   const meta = [todo.due_date ? dueLabel(todo.due_date, today) : null, listName].filter(Boolean);
 
   return (
-    <View className="flex-row items-center border-b border-line">
+    <View className={`flex-row items-center ${isLast ? '' : 'border-b border-line'}`}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: done }}
@@ -49,12 +53,17 @@ export const TodoRow = memo(function TodoRow({
         onPress={() => onOpen(todo.id)}
         className="min-h-12 flex-1 justify-center py-2 pr-4"
       >
-        <Text
-          className={`text-base ${done ? 'text-ink-muted line-through' : ''}`}
-          numberOfLines={2}
-        >
-          {todo.title}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          {unread ? (
+            <View accessibilityLabel="Ongelezen" className="h-2.5 w-2.5 rounded-full bg-accent" />
+          ) : null}
+          <Text
+            className={`flex-1 text-base ${done ? 'text-ink-muted line-through' : ''}`}
+            numberOfLines={2}
+          >
+            {todo.title}
+          </Text>
+        </View>
         {meta.length > 0 || todo.remind_at ? (
           <View className="flex-row items-center gap-1.5">
             {meta.length > 0 ? (

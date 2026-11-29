@@ -24,8 +24,19 @@ export function useTodoEditor(todoId: string | undefined) {
         .eq('id', id)
         .single();
       if (cancelled) return;
-      if (loadError) setError(LOAD_ERROR);
-      else setTodo(data);
+      if (loadError) {
+        setError(LOAD_ERROR);
+      } else {
+        setTodo(data);
+        // Opening it is what clears the unread dot.
+        if (data.opened_at === null) {
+          const { error: openError } = await supabase
+            .from('todos')
+            .update({ opened_at: new Date().toISOString() })
+            .eq('id', id);
+          if (openError) console.warn('Marking the todo as opened failed.', openError.message);
+        }
+      }
       setIsLoading(false);
     }
 
@@ -40,7 +51,7 @@ export function useTodoEditor(todoId: string | undefined) {
     async (payload: TodoPayload): Promise<boolean> => {
       const { error: writeError } =
         todoId === undefined
-          ? await supabase.from('todos').insert(payload)
+          ? await supabase.from('todos').insert({ ...payload, opened_at: new Date().toISOString() })
           : await supabase.from('todos').update(payload).eq('id', todoId);
       if (writeError) {
         setError(SAVE_ERROR);

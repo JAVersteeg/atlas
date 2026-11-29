@@ -18,7 +18,7 @@ Scope: lists/projects, due dates, reminders (push), one-time Notion import. No r
 
 ### 2. Pure logic (`src/features/todos/`, unit-tested)
 
-- `todoGroups.ts`: group open todos into Te laat / Vandaag / Morgen / Deze week / Later / Zonder datum from `yyyy-MM-dd` keys (`toDayKey`, never `parseISO`).
+- `todoGroups.ts`: group open todos into Te laat / Vandaag / Morgen / Komende 7 dagen / Later (collapsible) / Zonder datum from `yyyy-MM-dd` keys (`toDayKey`, never `parseISO`).
 - `todoForm.ts`: input to payload (trim, empty-title rejection, due-date and reminder parsing, Dutch error strings).
 - Tests beside both files.
 

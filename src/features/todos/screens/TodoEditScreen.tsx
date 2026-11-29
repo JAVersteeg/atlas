@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
 
@@ -31,13 +32,23 @@ interface TodoFormProps {
   lists: TodoList[];
   today: string;
   isNew: boolean;
-  /** An error from loading or saving, shown above the buttons. */
+  onBack: () => void;
+  /** An error from loading or saving, shown above the save button. */
   loadError: string | null;
   onSave: (values: TodoFormValues) => Promise<string | null>;
   onDelete: () => void;
 }
 
-function TodoForm({ initial, lists, today, isNew, loadError, onSave, onDelete }: TodoFormProps) {
+function TodoForm({
+  initial,
+  lists,
+  today,
+  isNew,
+  onBack,
+  loadError,
+  onSave,
+  onDelete,
+}: TodoFormProps) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const set = (changes: Partial<TodoFormValues>) =>
@@ -54,104 +65,116 @@ function TodoForm({ initial, lists, today, isNew, loadError, onSave, onDelete }:
   ];
 
   return (
-    <View className="gap-5">
-      <TextInput
-        accessibilityLabel="Titel"
-        className={`h-12 ${INPUT_CLASS}`}
-        placeholder="Titel"
-        placeholderTextColor={palette.ink.subtle}
-        value={values.title}
-        onChangeText={(title) => set({ title })}
-        autoFocus={isNew}
-      />
-      <TextInput
-        accessibilityLabel="Notities"
-        className={`min-h-24 py-2 ${INPUT_CLASS}`}
-        placeholder="Notities"
-        placeholderTextColor={palette.ink.subtle}
-        value={values.notes}
-        onChangeText={(notes) => set({ notes })}
-        multiline
-        textAlignVertical="top"
-      />
-      {lists.length > 1 ? (
+    <Screen
+      title={isNew ? 'Nieuwe todo' : 'Todo'}
+      onBack={onBack}
+      actions={
+        isNew ? undefined : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Verwijderen"
+            onPress={onDelete}
+            className="h-11 w-11 items-center justify-center"
+          >
+            <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
+          </Pressable>
+        )
+      }
+      footer={
+        <>
+          {(error ?? loadError) ? (
+            <Caption className="text-danger-softFg">{error ?? loadError}</Caption>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={save}
+            className="h-12 items-center justify-center rounded bg-accent"
+          >
+            <Text className="font-semibold text-accent-fg">Opslaan</Text>
+          </Pressable>
+        </>
+      }
+    >
+      <View className="gap-5">
+        <TextInput
+          accessibilityLabel="Titel"
+          className={`h-12 ${INPUT_CLASS}`}
+          placeholder="Titel"
+          placeholderTextColor={palette.ink.subtle}
+          value={values.title}
+          onChangeText={(title) => set({ title })}
+          autoFocus={isNew}
+        />
+        <TextInput
+          accessibilityLabel="Notities"
+          className={`min-h-24 py-2 ${INPUT_CLASS}`}
+          placeholder="Notities"
+          placeholderTextColor={palette.ink.subtle}
+          value={values.notes}
+          onChangeText={(notes) => set({ notes })}
+          multiline
+          textAlignVertical="top"
+        />
+        {lists.length > 1 ? (
+          <View className="gap-2">
+            <SmallHeader className="text-ink-muted">Lijst</SmallHeader>
+            <View className="flex-row flex-wrap gap-2">
+              {lists.map((list) => (
+                <Chip
+                  key={list.id}
+                  label={list.name}
+                  selected={values.listId === list.id}
+                  onPress={() => set({ listId: list.id })}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+        <DayField
+          label="Einddatum"
+          value={values.dueDate}
+          today={today}
+          allowClear
+          onChange={(dueDate) => set({ dueDate })}
+        />
         <View className="gap-2">
-          <SmallHeader className="text-ink-muted">Lijst</SmallHeader>
+          <SmallHeader className="text-ink-muted">Herinnering</SmallHeader>
           <View className="flex-row flex-wrap gap-2">
-            {lists.map((list) => (
+            {reminderChoices.map(({ mode, label }) => (
               <Chip
-                key={list.id}
-                label={list.name}
-                selected={values.listId === list.id}
-                onPress={() => set({ listId: list.id })}
+                key={mode}
+                label={label}
+                selected={values.reminderMode === mode}
+                onPress={() =>
+                  set({
+                    reminderMode: mode,
+                    ...(mode === 'custom' && !values.reminderDate ? { reminderDate: today } : {}),
+                  })
+                }
               />
             ))}
           </View>
+          {values.reminderMode === 'auto' && !values.dueDate ? (
+            <Caption>Kies een einddatum om op die dag een herinnering te krijgen.</Caption>
+          ) : null}
         </View>
-      ) : null}
-      <DayField
-        label="Einddatum"
-        value={values.dueDate}
-        today={today}
-        allowClear
-        onChange={(dueDate) => set({ dueDate })}
-      />
-      <View className="gap-2">
-        <SmallHeader className="text-ink-muted">Herinnering</SmallHeader>
-        <View className="flex-row flex-wrap gap-2">
-          {reminderChoices.map(({ mode, label }) => (
-            <Chip
-              key={mode}
-              label={label}
-              selected={values.reminderMode === mode}
-              onPress={() =>
-                set({
-                  reminderMode: mode,
-                  ...(mode === 'custom' && !values.reminderDate ? { reminderDate: today } : {}),
-                })
-              }
+        {values.reminderMode === 'custom' ? (
+          <View className="gap-5">
+            <DayField
+              label="Herinnering op"
+              value={values.reminderDate}
+              today={today}
+              onChange={(reminderDate) => set({ reminderDate })}
             />
-          ))}
-        </View>
-        {values.reminderMode === 'auto' && !values.dueDate ? (
-          <Caption>Kies een einddatum om op die dag een herinnering te krijgen.</Caption>
+            <TimeField
+              label="Om"
+              value={values.reminderTime}
+              onChange={(reminderTime) => set({ reminderTime })}
+            />
+          </View>
         ) : null}
       </View>
-      {values.reminderMode === 'custom' ? (
-        <View className="gap-5">
-          <DayField
-            label="Herinnering op"
-            value={values.reminderDate}
-            today={today}
-            onChange={(reminderDate) => set({ reminderDate })}
-          />
-          <TimeField
-            label="Om"
-            value={values.reminderTime}
-            onChange={(reminderTime) => set({ reminderTime })}
-          />
-        </View>
-      ) : null}
-      {(error ?? loadError) ? (
-        <Caption className="text-danger-softFg">{error ?? loadError}</Caption>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={save}
-        className="h-12 items-center justify-center rounded bg-accent"
-      >
-        <Text className="font-semibold text-accent-fg">Opslaan</Text>
-      </Pressable>
-      {isNew ? null : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onDelete}
-          className="h-12 items-center justify-center"
-        >
-          <Text className="text-danger-softFg">Verwijderen</Text>
-        </Pressable>
-      )}
-    </View>
+    </Screen>
   );
 }
 
@@ -190,29 +213,32 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
     ]);
   }
 
-  return (
-    <Screen title={isNew ? 'Nieuwe todo' : 'Todo'} onBack={navigation.goBack}>
-      {!ready ? (
-        isLoading ? (
+  if (!ready) {
+    return (
+      <Screen title={isNew ? 'Nieuwe todo' : 'Todo'} onBack={navigation.goBack}>
+        {isLoading ? (
           <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
         ) : (
           <Caption className="text-danger-softFg">{editor.error ?? listsError}</Caption>
-        )
-      ) : (
-        <TodoForm
-          initial={
-            editor.todo
-              ? formFromTodo(editor.todo)
-              : emptyForm(listId ?? lists[0]?.id ?? null, dueDate ?? null)
-          }
-          lists={lists}
-          today={today}
-          isNew={isNew}
-          loadError={listsError}
-          onSave={save}
-          onDelete={confirmDelete}
-        />
-      )}
-    </Screen>
+        )}
+      </Screen>
+    );
+  }
+
+  return (
+    <TodoForm
+      initial={
+        editor.todo
+          ? formFromTodo(editor.todo)
+          : emptyForm(listId ?? lists[0]?.id ?? null, dueDate ?? null)
+      }
+      lists={lists}
+      today={today}
+      isNew={isNew}
+      onBack={navigation.goBack}
+      loadError={listsError}
+      onSave={save}
+      onDelete={confirmDelete}
+    />
   );
 }

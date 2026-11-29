@@ -1,4 +1,4 @@
-import { addDays, endOfWeek } from 'date-fns';
+import { addDays } from 'date-fns';
 
 import { fromDayKey, toDayKey } from '@/lib/days';
 
@@ -20,7 +20,7 @@ const TITLES: Record<TodoGroupKey, string> = {
   overdue: 'Te laat',
   today: 'Vandaag',
   tomorrow: 'Morgen',
-  week: 'Deze week',
+  week: 'Komende 7 dagen',
   later: 'Later',
   none: 'Zonder datum',
 };
@@ -33,7 +33,7 @@ export function groupKeyFor(due: string | null, today: string): TodoGroupKey {
   if (due === today) return 'today';
   const base = fromDayKey(today);
   if (due === toDayKey(addDays(base, 1))) return 'tomorrow';
-  return due <= toDayKey(endOfWeek(base, { weekStartsOn: 1 })) ? 'week' : 'later';
+  return due <= toDayKey(addDays(base, 7)) ? 'week' : 'later';
 }
 
 /** Open todos grouped by due day, the empty groups left out; each group is sorted by due day. */

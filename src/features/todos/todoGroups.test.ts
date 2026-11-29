@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { groupKeyFor, groupTodos } from '@/features/todos/todoGroups';
 
-// 2026-11-25 is a Wednesday, so the week runs to Sunday the 29th.
+// Later starts more than 7 days out: 2026-12-02 is the last day of the week group.
 const TODAY = '2026-11-25';
 
 function todo(id: string, due_date: string | null, position = 0) {
@@ -14,17 +14,17 @@ describe('groupKeyFor', () => {
     ['2026-11-24', 'overdue'],
     ['2026-11-25', 'today'],
     ['2026-11-26', 'tomorrow'],
-    ['2026-11-29', 'week'],
-    ['2026-11-30', 'later'],
+    ['2026-11-27', 'week'],
+    ['2026-12-02', 'week'],
+    ['2026-12-03', 'later'],
     [null, 'none'],
   ] as const)('%s is %s', (due, expected) => {
     expect(groupKeyFor(due, TODAY)).toBe(expected);
   });
 
-  it('skips the week group when tomorrow is already next week', () => {
-    // Sunday the 29th is today: the week is over, so Monday is tomorrow and Tuesday is Later.
-    expect(groupKeyFor('2026-11-30', '2026-11-29')).toBe('tomorrow');
-    expect(groupKeyFor('2026-12-01', '2026-11-29')).toBe('later');
+  it('counts 7 days from today, not the calendar week', () => {
+    expect(groupKeyFor('2026-12-06', '2026-11-29')).toBe('week');
+    expect(groupKeyFor('2026-12-07', '2026-11-29')).toBe('later');
   });
 });
 
@@ -37,7 +37,7 @@ describe('groupTodos', () => {
     expect(groups.map((group) => group.title)).toEqual([
       'Te laat',
       'Morgen',
-      'Deze week',
+      'Komende 7 dagen',
       'Zonder datum',
     ]);
     expect(groups.map((group) => group.todos.map((item) => item.id))).toEqual([

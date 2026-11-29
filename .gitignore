@@ -33,6 +33,7 @@ npm-debug.*
 # Personal data exports (the repo is public)
 /FitNotes_Export.csv
 /Loop Habits CSV*/
+/assets/notion/
 
 # Supabase local state
 supabase/.branches

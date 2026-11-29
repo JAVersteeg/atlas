@@ -1,39 +1,100 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { Star, Trash2 } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
+import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
 type TodoListsScreenProps = NativeStackScreenProps<RootStackParamList, 'TodoLists'>;
+
+interface FavoriteButtonProps {
+  name: string;
+  active: boolean;
+  onPress: () => void;
+}
+
+function FavoriteButton({ name, active, onPress }: FavoriteButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={active ? `${name} uit favorieten halen` : `${name} favoriet maken`}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      className="h-12 w-10 items-center justify-center"
+    >
+      <Star
+        size={20}
+        color={active ? palette.accent.DEFAULT : palette.ink.subtle}
+        fill={active ? palette.accent.DEFAULT : 'none'}
+        strokeWidth={2}
+      />
+    </Pressable>
+  );
+}
+
+interface AllRowProps {
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+}
+
+/** "Alles" is every list at once: it can be a favourite, but never renamed or deleted. */
+function AllRow({ isFavorite, onToggleFavorite }: AllRowProps) {
+  return (
+    <View className="flex-row items-center border-b border-line">
+      <FavoriteButton name="Alles" active={isFavorite} onPress={onToggleFavorite} />
+      <Text className="h-12 flex-1 pt-3 text-base">Alles</Text>
+    </View>
+  );
+}
 
 interface ListRowProps {
   list: TodoList;
   /** The last list can't be deleted: todos always belong to a list. */
   canDelete: boolean;
   onRename: (name: string) => void;
+  onToggleFavorite: () => void;
   onDelete: () => void;
 }
 
-function ListRow({ list, canDelete, onRename, onDelete }: ListRowProps) {
+function ListRow({ list, canDelete, onRename, onToggleFavorite, onDelete }: ListRowProps) {
   const [name, setName] = useState(list.name);
+  // Always the latest, so leaving the screen with the keyboard still open saves too.
+  const latest = useRef({ name, saved: list.name, onRename });
+  useEffect(() => {
+    latest.current = { name, saved: list.name, onRename };
+  });
+
+  function commit() {
+    const { name: typed, saved, onRename: rename } = latest.current;
+    if (typed.trim() && typed.trim() !== saved) rename(typed);
+    else setName(saved);
+  }
+
+  useEffect(
+    () => () => {
+      const { name: typed, saved, onRename: rename } = latest.current;
+      if (typed.trim() && typed.trim() !== saved) rename(typed);
+    },
+    [],
+  );
 
   return (
     <View className="flex-row items-center border-b border-line">
+      <FavoriteButton name={list.name} active={list.is_favorite} onPress={onToggleFavorite} />
       <TextInput
         accessibilityLabel={`Naam van ${list.name}`}
         className="h-12 flex-1 font-sans text-base text-ink"
         value={name}
         onChangeText={setName}
-        onEndEditing={() => {
-          if (name.trim() && name.trim() !== list.name) onRename(name);
-          else setName(list.name);
-        }}
+        onBlur={commit}
+        onSubmitEditing={commit}
+        returnKeyType="done"
       />
       {canDelete ? (
         <Pressable
@@ -51,7 +112,8 @@ function ListRow({ list, canDelete, onRename, onDelete }: ListRowProps) {
 
 /** Add, rename and delete the todo lists. */
 export function TodoListsScreen({ navigation }: TodoListsScreenProps) {
-  const { lists, isLoading, error, addList, renameList, deleteList } = useTodoLists();
+  const { lists, isLoading, error, addList, renameList, setFavorite, deleteList } = useTodoLists();
+  const { allIsFavorite, setAllFavorite } = useTodoSettings();
   const [draft, setDraft] = useState('');
 
   function confirmDelete(list: TodoList) {
@@ -82,16 +144,20 @@ export function TodoListsScreen({ navigation }: TodoListsScreenProps) {
         <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
       ) : (
         <View>
+          <AllRow
+            isFavorite={allIsFavorite}
+            onToggleFavorite={() => void setAllFavorite(!allIsFavorite)}
+          />
           {lists.map((list) => (
             <ListRow
               key={list.id}
               list={list}
               canDelete={lists.length > 1}
               onRename={(name) => void renameList(list.id, name)}
+              onToggleFavorite={() => void setFavorite(list.id, !list.is_favorite)}
               onDelete={() => confirmDelete(list)}
             />
           ))}
-          <Text className="pt-3 text-xs text-ink-subtle">Tik op een naam om die te wijzigen.</Text>
         </View>
       )}
     </Screen>

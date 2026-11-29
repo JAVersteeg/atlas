@@ -114,6 +114,7 @@ describe('formFromTodo', () => {
     due_date: '2026-11-27',
     remind_at: null as string | null,
     completed_at: null,
+    opened_at: null,
     position: 0,
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-01T00:00:00Z',

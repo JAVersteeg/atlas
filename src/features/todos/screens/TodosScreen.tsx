@@ -1,18 +1,21 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronRight, Folder, ListTodo, Plus } from 'lucide-react-native';
+import { CheckCheck, ChevronLeft, ChevronRight, Folder, ListTodo, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
+import { DropdownMenu } from '@/components/DropdownMenu';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { SectionBand } from '@/components/SectionBand';
 import { Caption } from '@/components/Typography';
 import { TodoRow } from '@/features/todos/components/TodoRow';
 import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
+import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
 import { useTodos } from '@/features/todos/hooks/useTodos';
 import { buildPayload, emptyForm, type Todo } from '@/features/todos/todoForm';
+import { LIST_SOMEDAY } from '@/features/todos/notionImport';
 import { groupTodos } from '@/features/todos/todoGroups';
 import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
@@ -45,17 +48,30 @@ export function TodosScreen() {
   const listState = useTodoLists();
   const { reload: reloadTodos } = todoState;
   const { reload: reloadLists } = listState;
-  const [listFilter, setListFilter] = useState<string | null>(null);
+  const {
+    allIsFavorite,
+    lastListId: listFilter,
+    reload: reloadSettings,
+    selectList,
+  } = useTodoSettings();
+  const setListFilter = useCallback(
+    (listId: string | null) => void selectList(listId),
+    [selectList],
+  );
   const [draft, setDraft] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [showOtherLists, setShowOtherLists] = useState(false);
+  // Sections that fold away; the far-off "later" starts folded.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(['later']));
 
   // Edits happen on stacked screens, so reload whenever this one comes back into view.
   useFocusEffect(
     useCallback(() => {
       void reloadTodos();
       void reloadLists();
-    }, [reloadTodos, reloadLists]),
+      void reloadSettings();
+    }, [reloadTodos, reloadLists, reloadSettings]),
   );
 
   const visible = useMemo(
@@ -81,6 +97,12 @@ export function TodosScreen() {
     () => new Map(listState.lists.map((list) => [list.id, list.name])),
     [listState.lists],
   );
+  // The picker shows the favourites; the rest sit behind an arrow, and "Alles" joins the front of the
+  // row when it is opened. A picked list always shows.
+  const favoriteLists = listState.lists.filter(
+    (list) => list.is_favorite || list.id === listFilter,
+  );
+  const otherLists = listState.lists.filter((list) => !favoriteLists.includes(list));
   const showListNames = listFilter === null && listState.lists.length > 1;
   const quickAddList = listFilter ?? listState.lists[0]?.id ?? null;
 
@@ -101,16 +123,45 @@ export function TodosScreen() {
     }
   }
 
-  function renderRow(todo: Todo) {
+  function renderRow(todo: Todo, isLast: boolean) {
     return (
       <TodoRow
         key={todo.id}
         todo={todo}
+        isLast={isLast}
         today={today}
         listName={showListNames ? (listNames.get(todo.list_id) ?? null) : null}
         onToggle={todoState.setDone}
         onOpen={openTodo}
       />
+    );
+  }
+
+  function toggleFolded(key: string) {
+    setFolded((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  /** One section: a band and its rows; later, no-date and finished sections fold away. */
+  function renderSection(key: string, title: string, todos: Todo[]) {
+    // On the Ooit list nearly everything has no date, so that section never folds.
+    const onSomedayList = listFilter !== null && listNames.get(listFilter) === LIST_SOMEDAY;
+    const foldable = key === 'later' || key === 'done' || (key === 'none' && !onSomedayList);
+    const open = !foldable || !folded.has(key);
+    return (
+      <View key={key}>
+        <SectionBand
+          title={title}
+          className="-mx-4 px-4"
+          onToggle={foldable ? () => toggleFolded(key) : undefined}
+          open={open}
+          count={foldable ? todos.length : undefined}
+        />
+        {open ? todos.map((todo, index) => renderRow(todo, index === todos.length - 1)) : null}
+      </View>
     );
   }
 
@@ -122,15 +173,26 @@ export function TodosScreen() {
       title="Todo's"
       actions={
         <>
-          <HeaderButton label="Lijsten beheren" onPress={() => navigation.navigate('TodoLists')}>
-            <Folder size={24} color={palette.white} strokeWidth={2} />
-          </HeaderButton>
           <HeaderButton
             label="Todo toevoegen"
             onPress={() => navigation.navigate('TodoEdit', { listId: listFilter ?? undefined })}
           >
             <Plus size={26} color={palette.white} strokeWidth={2.5} />
           </HeaderButton>
+          <DropdownMenu
+            items={[
+              {
+                label: 'Lijsten beheren',
+                icon: Folder,
+                onPress: () => navigation.navigate('TodoLists'),
+              },
+              {
+                label: showDone ? "Afgeronde todo's verbergen" : "Afgeronde todo's tonen",
+                icon: CheckCheck,
+                onPress: () => setShowDone((previous) => !previous),
+              },
+            ]}
+          />
         </>
       }
     >
@@ -147,8 +209,14 @@ export function TodosScreen() {
       />
       {listState.lists.length > 1 ? (
         <View className="flex-row flex-wrap gap-2">
-          <Chip label="Alles" selected={listFilter === null} onPress={() => setListFilter(null)} />
-          {listState.lists.map((list) => (
+          {allIsFavorite || showOtherLists ? (
+            <Chip
+              label="Alles"
+              selected={listFilter === null}
+              onPress={() => setListFilter(null)}
+            />
+          ) : null}
+          {favoriteLists.map((list) => (
             <Chip
               key={list.id}
               label={list.name}
@@ -156,12 +224,39 @@ export function TodosScreen() {
               onPress={() => setListFilter(list.id)}
             />
           ))}
+          {otherLists.length > 0 || !allIsFavorite ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                showOtherLists ? 'Andere lijsten verbergen' : 'Andere lijsten tonen'
+              }
+              accessibilityState={{ expanded: showOtherLists }}
+              onPress={() => setShowOtherLists((previous) => !previous)}
+              className="h-9 w-9 items-center justify-center"
+            >
+              {showOtherLists ? (
+                <ChevronLeft size={18} color={palette.ink.subtle} strokeWidth={2.5} />
+              ) : (
+                <ChevronRight size={18} color={palette.ink.subtle} strokeWidth={2.5} />
+              )}
+            </Pressable>
+          ) : null}
+          {showOtherLists
+            ? otherLists.map((list) => (
+                <Chip
+                  key={list.id}
+                  label={list.name}
+                  selected={false}
+                  onPress={() => setListFilter(list.id)}
+                />
+              ))
+            : null}
         </View>
       ) : null}
       {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
       {isLoading ? (
         <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
-      ) : groups.length === 0 && completed.length === 0 ? (
+      ) : groups.length === 0 && !(showDone && completed.length > 0) ? (
         <EmptyState
           icon={ListTodo}
           title="Nog geen todo's"
@@ -169,29 +264,8 @@ export function TodosScreen() {
         />
       ) : (
         <View>
-          {groups.map((group) => (
-            <View key={group.key}>
-              <SectionBand title={group.title} className="-mx-4 px-4" />
-              {group.todos.map((todo) => renderRow(todo))}
-            </View>
-          ))}
-          {completed.length > 0 ? (
-            <View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowDone((previous) => !previous)}
-                className="-mx-4 h-9 flex-row items-center gap-1 bg-surface-muted px-4"
-              >
-                {showDone ? (
-                  <ChevronDown size={16} color={palette.ink.subtle} />
-                ) : (
-                  <ChevronRight size={16} color={palette.ink.subtle} />
-                )}
-                <Caption className="text-xs font-semibold">Afgerond ({completed.length})</Caption>
-              </Pressable>
-              {showDone ? completed.map((todo) => renderRow(todo)) : null}
-            </View>
-          ) : null}
+          {groups.map((group) => renderSection(group.key, group.title, group.todos))}
+          {showDone && completed.length > 0 ? renderSection('done', 'Afgerond', completed) : null}
         </View>
       )}
     </Screen>

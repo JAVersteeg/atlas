@@ -176,18 +176,21 @@ export interface Database {
           id: string;
           name: string;
           position: number;
+          is_favorite: boolean;
           created_at: string;
         };
         Insert: {
           id?: string;
           name: string;
           position?: number;
+          is_favorite?: boolean;
           created_at?: string;
         };
         Update: {
           id?: string;
           name?: string;
           position?: number;
+          is_favorite?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -201,6 +204,7 @@ export interface Database {
           due_date: string | null;
           remind_at: string | null;
           completed_at: string | null;
+          opened_at: string | null;
           position: number;
           created_at: string;
           updated_at: string;
@@ -213,6 +217,7 @@ export interface Database {
           due_date?: string | null;
           remind_at?: string | null;
           completed_at?: string | null;
+          opened_at?: string | null;
           position?: number;
           created_at?: string;
           updated_at?: string;
@@ -225,6 +230,7 @@ export interface Database {
           due_date?: string | null;
           remind_at?: string | null;
           completed_at?: string | null;
+          opened_at?: string | null;
           position?: number;
           created_at?: string;
           updated_at?: string;
@@ -238,6 +244,24 @@ export interface Database {
             referencedColumns: ['id'];
           },
         ];
+      };
+      todo_settings: {
+        Row: {
+          id: boolean;
+          all_is_favorite: boolean;
+          last_list_id: string | null;
+        };
+        Insert: {
+          id?: boolean;
+          all_is_favorite?: boolean;
+          last_list_id?: string | null;
+        };
+        Update: {
+          id?: boolean;
+          all_is_favorite?: boolean;
+          last_list_id?: string | null;
+        };
+        Relationships: [];
       };
       push_devices: {
         Row: {
