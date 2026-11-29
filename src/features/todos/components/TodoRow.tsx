@@ -1,0 +1,73 @@
+import { Bell, Check } from 'lucide-react-native';
+import { memo } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { Text } from '@/components/Text';
+import { Caption } from '@/components/Typography';
+import { dueLabel } from '@/features/todos/dueLabel';
+import type { Todo } from '@/features/todos/todoForm';
+import { palette } from '@/theme/palette';
+
+interface TodoRowProps {
+  todo: Todo;
+  today: string;
+  /** The list's name, shown when todos of several lists are on screen. */
+  listName: string | null;
+  onToggle: (todoId: string, done: boolean) => void;
+  onOpen: (todoId: string) => void;
+}
+
+/** One todo: a check-off box, the title, and its due day, list and reminder. */
+export const TodoRow = memo(function TodoRow({
+  todo,
+  today,
+  listName,
+  onToggle,
+  onOpen,
+}: TodoRowProps) {
+  const done = todo.completed_at !== null;
+  const overdue = !done && todo.due_date !== null && todo.due_date < today;
+  const meta = [todo.due_date ? dueLabel(todo.due_date, today) : null, listName].filter(Boolean);
+
+  return (
+    <View className="flex-row items-center border-b border-line">
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={todo.title}
+        onPress={() => onToggle(todo.id, !done)}
+        className="h-12 w-12 items-center justify-center"
+      >
+        <View
+          className={`h-6 w-6 items-center justify-center rounded-sm border-2 ${done ? 'border-accent bg-accent' : 'border-ink-subtle'}`}
+        >
+          {done ? <Check size={16} color={palette.accent.fg} strokeWidth={3} /> : null}
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onOpen(todo.id)}
+        className="min-h-12 flex-1 justify-center py-2 pr-4"
+      >
+        <Text
+          className={`text-base ${done ? 'text-ink-muted line-through' : ''}`}
+          numberOfLines={2}
+        >
+          {todo.title}
+        </Text>
+        {meta.length > 0 || todo.remind_at ? (
+          <View className="flex-row items-center gap-1.5">
+            {meta.length > 0 ? (
+              <Caption className={`text-xs ${overdue ? 'text-danger-softFg' : ''}`}>
+                {meta.join(' · ')}
+              </Caption>
+            ) : null}
+            {todo.remind_at && !done ? (
+              <Bell size={12} color={palette.ink.subtle} strokeWidth={2} />
+            ) : null}
+          </View>
+        ) : null}
+      </Pressable>
+    </View>
+  );
+});
