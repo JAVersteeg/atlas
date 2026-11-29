@@ -1,15 +1,17 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
-  Activity,
   CircleCheckBig,
-  Dumbbell,
   Ellipsis,
   LayoutDashboard,
+  ListTodo,
   type LucideIcon,
+  Mail,
 } from 'lucide-react-native';
+import { View } from 'react-native';
 
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { EmailScreen } from '@/features/email/screens/EmailScreen';
 import { ExercisePickerScreen } from '@/features/fitness/screens/ExercisePickerScreen';
 import { ExerciseScreen } from '@/features/fitness/screens/ExerciseScreen';
 import { FitnessScreen } from '@/features/fitness/screens/FitnessScreen';
@@ -17,6 +19,9 @@ import { HabitDetailScreen } from '@/features/habits/screens/HabitDetailScreen';
 import { HabitsScreen } from '@/features/habits/screens/HabitsScreen';
 import { MoreScreen } from '@/features/more/screens/MoreScreen';
 import { SportScreen } from '@/features/sport/screens/SportScreen';
+import { TodoEditScreen } from '@/features/todos/screens/TodoEditScreen';
+import { TodoListsScreen } from '@/features/todos/screens/TodoListsScreen';
+import { TodosScreen } from '@/features/todos/screens/TodosScreen';
 import type { RootStackParamList, RootTabParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
@@ -24,18 +29,20 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const ICONS: Record<keyof RootTabParamList, LucideIcon> = {
-  Dashboard: LayoutDashboard,
+  'E-mail': Mail,
   Gewoontes: CircleCheckBig,
-  Fitness: Dumbbell,
-  Sport: Activity,
+  Dashboard: LayoutDashboard,
+  "Todo's": ListTodo,
   Meer: Ellipsis,
 };
 
 function TabsNavigator() {
   return (
     <Tab.Navigator
+      initialRouteName="Dashboard"
       screenOptions={({ route }) => {
         const Icon = ICONS[route.name];
+        const isCentre = route.name === 'Dashboard';
         return {
           headerShown: false,
           tabBarActiveTintColor: palette.accent.DEFAULT,
@@ -45,15 +52,28 @@ function TabsNavigator() {
             borderTopColor: palette.line.DEFAULT,
           },
           tabBarLabelStyle: { fontFamily: 'Inter', fontWeight: '600' },
-          tabBarIcon: ({ color, size }) => <Icon color={color} size={size} strokeWidth={2} />,
+          tabBarIcon: ({ color, size, focused }) =>
+            isCentre ? (
+              // The centre tab sits in a gold disc that rises above the bar.
+              <View
+                className="-mt-3 h-12 w-12 items-center justify-center rounded-full border-2 border-surface-raised"
+                style={{
+                  backgroundColor: focused ? palette.accent.DEFAULT : palette.accent.strong,
+                }}
+              >
+                <Icon color={palette.accent.fg} size={size + 2} strokeWidth={2.25} />
+              </View>
+            ) : (
+              <Icon color={color} size={size} strokeWidth={2} />
+            ),
         };
       }}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="E-mail" component={EmailScreen} />
       {/* Mounted at start-up, not on first visit, so its data is already loaded when you open it. */}
       <Tab.Screen name="Gewoontes" component={HabitsScreen} options={{ lazy: false }} />
-      <Tab.Screen name="Fitness" component={FitnessScreen} />
-      <Tab.Screen name="Sport" component={SportScreen} />
+      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="Todo's" component={TodosScreen} />
       <Tab.Screen name="Meer" component={MoreScreen} />
     </Tab.Navigator>
   );
@@ -65,6 +85,10 @@ export function RootNavigator() {
     // Every screen draws its own ScreenHeader, so tabs and stacked screens look the same.
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Tabs" component={TabsNavigator} />
+      <Stack.Screen name="Fitness" component={FitnessScreen} />
+      <Stack.Screen name="Activiteiten" component={SportScreen} />
+      <Stack.Screen name="TodoEdit" component={TodoEditScreen} />
+      <Stack.Screen name="TodoLists" component={TodoListsScreen} />
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
       <Stack.Screen name="ExercisePicker" component={ExercisePickerScreen} />
       <Stack.Screen name="Exercise" component={ExerciseScreen} />

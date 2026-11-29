@@ -5,7 +5,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { SectionTitle, SmallHeader } from '@/components/Typography';
 import { CATEGORIES, CATEGORY_LABELS } from '@/features/fitness/categories';
-import { Chip } from '@/features/fitness/components/Chip';
+import { Chip } from '@/components/Chip';
 import { formatStepperKg, type Exercise } from '@/features/fitness/sets';
 import { palette } from '@/theme/palette';
 import type { ExerciseKind } from '@/types/database';

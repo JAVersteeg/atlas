@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { usePushRegistration } from '@/features/notifications/usePushRegistration';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { palette } from '@/theme/palette';
 
@@ -23,6 +24,8 @@ const navigationTheme: Theme = {
 };
 
 export default function App() {
+  usePushRegistration();
+
   // Inter is a variable font, so every weight class lands on a real weight. Bitter registers
   // natively per weight through the expo-font plugin in app.json.
   const [fontsLoaded] = useFonts({

@@ -56,8 +56,17 @@ Scope: lists/projects, due dates, reminders (push), one-time Notion import. No r
 5. **Outputs:** auto-flag important mail (`\Flagged`), batched push through `_shared/push.ts`, suggestions list (accept or dismiss, one todo per thread), "always ignore" and VIP rules learned from taps, a push if sync fails for 24 hours.
 6. **Viewer:** folder list, message list, sanitized HTML in a WebView with remote images off, tap actions for move and mark read.
 
+## Status (2026-11-28)
+
+Phase 1 is built except the Notion import. Decisions taken: todos are the 4th tab (Todo's) plus a Dashboard card; a todo with a due date reminds at 09:00 that day by default (`auto`), or `off`, or a custom day and time. A fired reminder clears `remind_at`; completing a todo clears it too.
+
+Still to do before reminders arrive on the phone:
+
+- `eas init` (Expo account) so the app has a project id for `getExpoPushTokenAsync`; rebuild natively.
+- Android push needs FCM v1: a Firebase project, `google-services.json` referenced from `app.json` (`android.googleServicesFile`, gitignored), and the FCM service-account key uploaded to Expo.
+- Deploy `supabase/functions/send-reminders` (and `_shared/push.ts`) to the Windows mini-PC's Edge Runtime, with `verify_jwt = false`. `pg_cron` calls `http://kong:8000/functions/v1/send-reminders` every minute.
+- Notion import (step 6): needs a sample export.
+
 ## Open before starting
 
-- Is a Dashboard card plus a Meer row right for todo entry, or do you want a tab?
 - Notion export format and where you'll drop it (gitignored path).
-- Reminder behavior: one fixed `remind_at`, or also "on the due date at 09:00" by default?

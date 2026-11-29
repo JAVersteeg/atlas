@@ -41,3 +41,7 @@ supabase/seed.sql
 
 .claude/settings.local.json
 .claude/.cache/
+
+# Firebase / FCM credentials for Android push
+/google-services.json
+/*-firebase-adminsdk-*.json

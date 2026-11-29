@@ -39,7 +39,7 @@ export function FitnessScreen() {
   );
 
   return (
-    <Screen title="Fitness">
+    <Screen title="Fitness" onBack={navigation.goBack}>
       <View className="flex-row items-center justify-between">
         <Pressable
           accessibilityRole="button"

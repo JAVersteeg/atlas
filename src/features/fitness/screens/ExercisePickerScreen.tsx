@@ -16,7 +16,7 @@ import { Text } from '@/components/Text';
 import { SectionBand } from '@/components/SectionBand';
 import { Caption } from '@/components/Typography';
 import { CATEGORIES, CATEGORY_LABELS } from '@/features/fitness/categories';
-import { Chip } from '@/features/fitness/components/Chip';
+import { Chip } from '@/components/Chip';
 import {
   ExerciseEditModal,
   type ExerciseFields,

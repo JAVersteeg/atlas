@@ -171,6 +171,92 @@ export interface Database {
           },
         ];
       };
+      todo_lists: {
+        Row: {
+          id: string;
+          name: string;
+          position: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          position?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          position?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      todos: {
+        Row: {
+          id: string;
+          list_id: string;
+          title: string;
+          notes: string | null;
+          due_date: string | null;
+          remind_at: string | null;
+          completed_at: string | null;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          list_id: string;
+          title: string;
+          notes?: string | null;
+          due_date?: string | null;
+          remind_at?: string | null;
+          completed_at?: string | null;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          list_id?: string;
+          title?: string;
+          notes?: string | null;
+          due_date?: string | null;
+          remind_at?: string | null;
+          completed_at?: string | null;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'todos_list_id_fkey';
+            columns: ['list_id'];
+            isOneToOne: false;
+            referencedRelation: 'todo_lists';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      push_devices: {
+        Row: {
+          expo_token: string;
+          created_at: string;
+          last_seen_at: string;
+        };
+        Insert: {
+          expo_token: string;
+          created_at?: string;
+          last_seen_at?: string;
+        };
+        Update: {
+          expo_token?: string;
+          created_at?: string;
+          last_seen_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       exercise_last_days: {

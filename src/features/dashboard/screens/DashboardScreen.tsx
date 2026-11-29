@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { SectionCard } from '@/components/SectionCard';
 import { Caption, SmallHeader } from '@/components/Typography';
+import { TodayTodosCard } from '@/features/todos/components/TodayTodosCard';
 
 const SECTIONS = [
   { title: 'Slaap en herstel', body: 'Slaap, HRV, Body Battery, stress en trainingsgereedheid.' },
@@ -15,6 +16,7 @@ const SECTIONS = [
 export function DashboardScreen() {
   return (
     <Screen title="Dashboard">
+      <TodayTodosCard />
       <EmptyState
         icon={Watch}
         title="Nog geen Garmin-gegevens"

@@ -16,6 +16,7 @@
     },
     "android": {
       "package": "com.jversteeg.atlas",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0B1226",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,6 +26,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "expo-notifications",
       [
         "expo-font",
         {
@@ -72,6 +74,12 @@
           "backgroundColor": "#0B1226"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f50b15c5-d599-4396-89a5-645dc03289f8"
+      }
+    },
+    "owner": "javersteeg"
   }
 }
