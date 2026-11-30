@@ -52,4 +52,15 @@ export const palette = {
   white: '#FFFFFF',
   // Garmin Connect's blue, for what comes from Garmin.
   garmin: '#11BFED',
+  // The owner's calendar colours: grey for fixed blocks (work, sleep, birthdays), purple for
+  // appointments, green for sport, yellow for Vitesse. `*Soft` is the block fill on midnight.
+  calendar: {
+    fixed: '#5A6584',
+    appointment: '#A88BEB',
+    appointmentSoft: '#A88BEB4D',
+    sport: '#6FBF73',
+    sportSoft: '#6FBF734D',
+    vitesse: '#F5D33B',
+    vitesseSoft: '#F5D33BD9',
+  },
 } as const;

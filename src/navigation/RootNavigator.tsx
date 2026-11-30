@@ -11,6 +11,7 @@ import {
 import { View } from 'react-native';
 
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
+import { EmailMessageScreen } from '@/features/email/screens/EmailMessageScreen';
 import { EmailScreen } from '@/features/email/screens/EmailScreen';
 import { ExercisePickerScreen } from '@/features/fitness/screens/ExercisePickerScreen';
 import { ExerciseScreen } from '@/features/fitness/screens/ExerciseScreen';
@@ -20,6 +21,7 @@ import { HabitsScreen } from '@/features/habits/screens/HabitsScreen';
 import { MoreScreen } from '@/features/more/screens/MoreScreen';
 import { SportScreen } from '@/features/sport/screens/SportScreen';
 import { TodoEditScreen } from '@/features/todos/screens/TodoEditScreen';
+import { TrainingPlanScreen } from '@/features/training/screens/TrainingPlanScreen';
 import { TodoListsScreen } from '@/features/todos/screens/TodoListsScreen';
 import { TodosScreen } from '@/features/todos/screens/TodosScreen';
 import type { RootStackParamList, RootTabParamList } from '@/navigation/types';
@@ -87,8 +89,10 @@ export function RootNavigator() {
       <Stack.Screen name="Tabs" component={TabsNavigator} />
       <Stack.Screen name="Fitness" component={FitnessScreen} />
       <Stack.Screen name="Activiteiten" component={SportScreen} />
+      <Stack.Screen name="Trainingen" component={TrainingPlanScreen} />
       <Stack.Screen name="TodoEdit" component={TodoEditScreen} />
       <Stack.Screen name="TodoLists" component={TodoListsScreen} />
+      <Stack.Screen name="EmailMessage" component={EmailMessageScreen} />
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
       <Stack.Screen name="ExercisePicker" component={ExercisePickerScreen} />
       <Stack.Screen name="Exercise" component={ExerciseScreen} />

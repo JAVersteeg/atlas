@@ -2,6 +2,11 @@
 export type ExerciseCategory =
   'abs' | 'back' | 'biceps' | 'chest' | 'legs' | 'shoulders' | 'triceps';
 export type ExerciseKind = 'weight_reps' | 'time';
+export type Sport = 'kracht' | 'hardlopen' | 'fietsen' | 'zwemmen' | 'wandelen' | 'overig';
+export interface MailAddress {
+  name: string;
+  address: string;
+}
 
 export interface Database {
   public: {
@@ -281,12 +286,143 @@ export interface Database {
         };
         Relationships: [];
       };
+      mail_folders: {
+        Row: {
+          id: string;
+          path: string;
+          special_use: string | null;
+          sync_enabled: boolean;
+          hidden: boolean;
+          uidvalidity: number | null;
+          last_uid: number;
+          backfill_before_uid: number | null;
+          reconciled_at: string | null;
+          synced_at: string | null;
+          last_error: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        // The app may only hide or show a folder; the sync owns every other column.
+        Update: { hidden?: boolean };
+        Relationships: [];
+      };
+      mail_messages: {
+        Row: {
+          id: string;
+          folder_id: string;
+          uid: number;
+          message_id: string | null;
+          thread_key: string;
+          subject: string;
+          from_name: string | null;
+          from_address: string | null;
+          to_addrs: MailAddress[];
+          cc_addrs: MailAddress[];
+          sent_at: string;
+          flags: string[];
+          snippet: string;
+          body_text: string | null;
+          body_html: string | null;
+          has_attachments: boolean;
+          size: number;
+          headers: Record<string, string>;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      calendar_events: {
+        Row: {
+          id: string;
+          calendar_id: string;
+          event_id: string;
+          title: string;
+          location: string | null;
+          all_day: boolean;
+          starts_at: string | null;
+          ends_at: string | null;
+          start_day: string | null;
+          end_day: string | null;
+          color: string;
+          event_type: string;
+          synced_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      calendar_note_dismissals: {
+        Row: {
+          event_id: string;
+          dismissed_at: string;
+        };
+        Insert: {
+          event_id: string;
+          dismissed_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          dismissed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calendar_note_dismissals_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: true;
+            referencedRelation: 'calendar_events';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      planned_trainings: {
+        Row: {
+          id: string;
+          day: string;
+          sport: Sport;
+          name: string;
+          calendar_event_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          day: string;
+          sport: Sport;
+          name: string;
+          calendar_event_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          day?: string;
+          sport?: Sport;
+          name?: string;
+          calendar_event_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'planned_trainings_calendar_event_id_fkey';
+            columns: ['calendar_event_id'];
+            isOneToOne: false;
+            referencedRelation: 'calendar_events';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       exercise_last_days: {
         Row: {
           exercise_id: string;
           last_day: string;
+        };
+        Relationships: [];
+      };
+      mail_unread_counts: {
+        Row: {
+          folder_id: string;
+          unread: number;
         };
         Relationships: [];
       };

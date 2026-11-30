@@ -84,7 +84,7 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
             accessibilityRole="button"
             accessibilityLabel="Nieuwe oefening"
             onPress={startCreating}
-            className="h-12 w-12 items-center justify-center"
+            className="h-11 w-11 items-center justify-center"
           >
             <Plus size={26} color={palette.white} strokeWidth={2} />
           </Pressable>

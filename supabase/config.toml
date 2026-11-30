@@ -386,8 +386,21 @@ deno_version = 2
 [functions.send-reminders]
 verify_jwt = false
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+[functions.sync-mail]
+verify_jwt = false
+
+[functions.sync-calendar]
+verify_jwt = false
+
+# The IMAP login for sync-mail and the Google OAuth client + refresh token for sync-calendar, read
+# from supabase/.env.local (gitignored) when the stack starts. `pnpm calendar:auth` fills the token.
+[edge_runtime.secrets]
+EMAIL_HOST = "env(EMAIL_HOST)"
+EMAIL_USER = "env(EMAIL_USER)"
+EMAIL_PASSWORD = "env(EMAIL_PASSWORD)"
+GOOGLE_CLIENT_ID = "env(GOOGLE_CLIENT_ID)"
+GOOGLE_CLIENT_SECRET = "env(GOOGLE_CLIENT_SECRET)"
+GOOGLE_REFRESH_TOKEN = "env(GOOGLE_REFRESH_TOKEN)"
 
 [analytics]
 enabled = true

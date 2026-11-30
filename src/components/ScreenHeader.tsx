@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,30 +11,46 @@ interface ScreenHeaderProps {
   onBack?: () => void;
   /** Icon buttons at the right edge. */
   actions?: React.ReactNode;
+  /** Makes the title a button with a chevron, e.g. to switch what the screen shows. */
+  onTitlePress?: () => void;
 }
 
 /** The one header every screen uses: the screen title, with a back arrow on stacked screens. */
-export function ScreenHeader({ title, onBack, actions }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, actions, onTitlePress }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      className="flex-row items-center gap-1 bg-surface px-4 pb-2"
-      style={{ paddingTop: insets.top + 16 }}
-    >
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Terug"
-          onPress={onBack}
-          className="-ml-2 h-11 w-11 items-center justify-center"
-        >
-          <ChevronLeft size={28} color={palette.white} strokeWidth={2} />
-        </Pressable>
-      ) : null}
-      <ScreenTitle numberOfLines={1} className="flex-1 text-white">
-        {title}
-      </ScreenTitle>
-      {actions ? <View className="flex-row">{actions}</View> : null}
+    <View className="bg-surface px-4 pb-2" style={{ paddingTop: insets.top + 16 }}>
+      {/* Fixed row height (= icon button size) so every header is equally tall. */}
+      <View className="h-11 flex-row items-center gap-1">
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Terug"
+            onPress={onBack}
+            className="-ml-2 h-11 w-11 items-center justify-center"
+          >
+            <ChevronLeft size={28} color={palette.white} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+        {onTitlePress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, kies een andere`}
+            onPress={onTitlePress}
+            className="h-11 flex-1 flex-row items-center gap-1"
+          >
+            <ScreenTitle numberOfLines={1} className="shrink text-white">
+              {title}
+            </ScreenTitle>
+            <ChevronDown size={28} color={palette.white} strokeWidth={2} />
+          </Pressable>
+        ) : (
+          <ScreenTitle numberOfLines={1} className="flex-1 text-white">
+            {title}
+          </ScreenTitle>
+        )}
+        {actions ? <View className="flex-row">{actions}</View> : null}
+      </View>
     </View>
   );
 }

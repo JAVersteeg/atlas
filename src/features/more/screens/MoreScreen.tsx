@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Activity,
+  CalendarCheck,
   CalendarDays,
   ChevronRight,
   Dumbbell,
@@ -23,11 +24,12 @@ interface Section {
   title: string;
   icon: LucideIcon;
   /** The screen it opens; without one the row is still to come. */
-  route?: 'Fitness' | 'Activiteiten';
+  route?: 'Fitness' | 'Activiteiten' | 'Trainingen';
 }
 
 const SECTIONS: Section[] = [
   { title: 'Fitness', icon: Dumbbell, route: 'Fitness' },
+  { title: 'Trainingen plannen', icon: CalendarCheck, route: 'Trainingen' },
   { title: 'Activiteiten', icon: Activity, route: 'Activiteiten' },
   { title: 'Agenda', icon: CalendarDays },
   { title: 'Notities', icon: NotebookPen },

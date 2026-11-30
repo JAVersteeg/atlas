@@ -1,0 +1,154 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Archive, Flag, FolderInput, MailOpen, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+
+import { DropdownMenu } from '@/components/DropdownMenu';
+import { Screen } from '@/components/Screen';
+import { SectionCard } from '@/components/SectionCard';
+import { Text } from '@/components/Text';
+import { Caption, SectionTitle } from '@/components/Typography';
+import { FolderPickerDialog } from '@/features/email/components/FolderPickerDialog';
+import { useMailFolders } from '@/features/email/hooks/useMailFolders';
+import { type MailMessage, useMailMessage } from '@/features/email/hooks/useMailMessage';
+import { useMessageActions } from '@/features/email/hooks/useMessageActions';
+import {
+  addressLabel,
+  bodyText,
+  FLAGGED,
+  fullDate,
+  senderLabel,
+} from '@/features/email/mailFormat';
+import type { RootStackParamList } from '@/navigation/types';
+import { palette } from '@/theme/palette';
+
+type EmailMessageScreenProps = NativeStackScreenProps<RootStackParamList, 'EmailMessage'>;
+
+// A longer body would make the screen heavy; the rest stays in the mailbox.
+const MAX_CHARS = 30_000;
+
+/** One message as plain text, with its sender, recipients and date, and what you can do with it. */
+export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProps) {
+  const { message, isLoading, error, setFlags } = useMailMessage(route.params.messageId);
+  const { folders } = useMailFolders();
+  const [isMoving, setIsMoving] = useState(false);
+  const actions = useMessageActions({ message, setFlags, onLeave: navigation.goBack });
+
+  const flagged = message?.flags.includes(FLAGGED) ?? false;
+  const inArchive = folders.find((f) => f.id === message?.folder_id)?.path === 'Archive';
+  const targets = folders.filter((f) => f.id !== message?.folder_id);
+
+  return (
+    <Screen
+      title="E-mail"
+      onBack={navigation.goBack}
+      actions={
+        message ? (
+          <>
+            {inArchive ? null : (
+              <HeaderButton label="Archiveren" onPress={actions.archive}>
+                <Archive size={24} color={palette.white} strokeWidth={2} />
+              </HeaderButton>
+            )}
+            <HeaderButton label="Verwijderen" onPress={actions.remove}>
+              <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
+            </HeaderButton>
+            <DropdownMenu
+              items={[
+                {
+                  label: flagged ? 'Markering weghalen' : 'Markeren',
+                  icon: Flag,
+                  onPress: actions.toggleFlag,
+                },
+                { label: 'Ongelezen markeren', icon: MailOpen, onPress: actions.markUnread },
+                { label: 'Verplaatsen naar…', icon: FolderInput, onPress: () => setIsMoving(true) },
+              ]}
+            />
+          </>
+        ) : undefined
+      }
+    >
+      {isLoading ? (
+        <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
+      ) : error ? (
+        <Caption className="text-danger-softFg">{error}</Caption>
+      ) : message === null ? (
+        <Caption>Dit bericht bestaat niet meer.</Caption>
+      ) : (
+        <MessageBody message={message} flagged={flagged} />
+      )}
+      {isMoving ? (
+        <FolderPickerDialog
+          title="Verplaatsen naar"
+          folders={targets}
+          onSelect={(folder) => {
+            setIsMoving(false);
+            actions.moveTo(folder.id);
+          }}
+          onClose={() => setIsMoving(false)}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+interface HeaderButtonProps {
+  label: string;
+  onPress: () => void;
+  children: React.ReactNode;
+}
+
+function HeaderButton({ label, onPress, children }: HeaderButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="h-11 w-11 items-center justify-center"
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+interface MessageBodyProps {
+  message: MailMessage;
+  flagged: boolean;
+}
+
+function MessageBody({ message, flagged }: MessageBodyProps) {
+  const body = bodyText(message.body_text, message.body_html);
+  const clipped = body.length > MAX_CHARS;
+  return (
+    <>
+      <SectionTitle selectable>{message.subject || '(geen onderwerp)'}</SectionTitle>
+      <SectionCard className="gap-1">
+        <Text selectable className="font-semibold">
+          {senderLabel(message.from_name, message.from_address)}
+        </Text>
+        {message.from_name && message.from_address ? (
+          <Caption selectable>{message.from_address}</Caption>
+        ) : null}
+        {message.to_addrs.length > 0 ? (
+          <Caption selectable>Aan: {message.to_addrs.map(addressLabel).join(', ')}</Caption>
+        ) : null}
+        {message.cc_addrs.length > 0 ? (
+          <Caption selectable>Cc: {message.cc_addrs.map(addressLabel).join(', ')}</Caption>
+        ) : null}
+        <Caption>{fullDate(message.sent_at)}</Caption>
+        {flagged ? <Caption>Gemarkeerd.</Caption> : null}
+        {message.has_attachments ? <Caption>Bevat bijlagen, die Atlas niet toont.</Caption> : null}
+      </SectionCard>
+      <View>
+        {body ? (
+          <Text selectable className="text-base leading-6">
+            {clipped ? body.slice(0, MAX_CHARS) : body}
+          </Text>
+        ) : (
+          <Caption>Dit bericht heeft geen tekst.</Caption>
+        )}
+        {clipped ? <Caption className="pt-3">Bericht ingekort.</Caption> : null}
+      </View>
+    </>
+  );
+}

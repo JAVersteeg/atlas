@@ -1,16 +1,75 @@
-import { Mail } from 'lucide-react-native';
+import { EyeOff, Mail } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { Caption } from '@/components/Typography';
+import { FolderPickerDialog } from '@/features/email/components/FolderPickerDialog';
+import { FolderVisibilityDialog } from '@/features/email/components/FolderVisibilityDialog';
+import { MailList } from '@/features/email/components/MailList';
+import { useMailFolders } from '@/features/email/hooks/useMailFolders';
+import { folderLabel } from '@/features/email/mailFormat';
+import { palette } from '@/theme/palette';
 
+type Dialog = 'pick' | 'manage' | null;
+
+/** The mailbox: the messages of one folder, with the folder switched from the title. */
 export function EmailScreen() {
+  const { folders, unread, isLoading, error, setHidden, refreshUnread } = useMailFolders();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  // A folder stays open after it is hidden, until you switch away; Postvak IN never hides.
+  const folder = folders.find((f) => f.id === selectedId) ?? folders.find((f) => !f.hidden);
+
   return (
-    <Screen title="E-mail">
-      <EmptyState
-        icon={Mail}
-        title="Nog geen e-mail"
-        body="Je mailbox verschijnt hier zodra de koppeling met je e-mailaccount klaar is."
-      />
+    <Screen
+      title={folder ? folderLabel(folder.path) : 'E-mail'}
+      onTitlePress={
+        folder
+          ? () => {
+              void refreshUnread();
+              setDialog('pick');
+            }
+          : undefined
+      }
+    >
+      {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
+      {isLoading ? (
+        <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
+      ) : folder === undefined ? (
+        <EmptyState
+          icon={Mail}
+          title="Nog geen e-mail"
+          body="Je mailbox verschijnt hier zodra de eerste synchronisatie klaar is."
+        />
+      ) : (
+        <MailList key={folder.id} folderId={folder.id} folders={folders} />
+      )}
+      {dialog === 'pick' ? (
+        <FolderPickerDialog
+          folders={folders.filter((f) => !f.hidden || f.id === folder?.id)}
+          selectedId={folder?.id}
+          unread={unread}
+          onSelect={(picked) => {
+            setSelectedId(picked.id);
+            setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
+          extra={{ label: 'Mappen verbergen…', icon: EyeOff, onPress: () => setDialog('manage') }}
+        />
+      ) : null}
+      {dialog === 'manage' ? (
+        <FolderVisibilityDialog
+          folders={folders}
+          onToggle={(toggled) => {
+            void setHidden(toggled.id, !toggled.hidden).then((ok) => {
+              if (!ok) Alert.alert('Opslaan mislukt', 'Probeer het opnieuw.');
+            });
+          }}
+          onClose={() => setDialog('pick')}
+        />
+      ) : null}
     </Screen>
   );
 }

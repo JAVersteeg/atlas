@@ -20,7 +20,8 @@
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
     "db:new": "supabase migration new",
-    "db:diff": "supabase db diff"
+    "db:diff": "supabase db diff",
+    "calendar:auth": "node scripts/google-auth.mjs"
   },
   "dependencies": {
     "@react-navigation/bottom-tabs": "7.22.0",

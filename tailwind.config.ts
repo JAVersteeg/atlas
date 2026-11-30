@@ -13,6 +13,9 @@ const config: Config = {
         sans: ['Inter'],
         display: ['Bitter'],
         metric: ['Bitter'],
+        // The dashboard: Marcellus (one weight) for headings and hours, Jost for its text.
+        engraved: ['Marcellus'],
+        geo: ['Jost'],
       },
       colors: palette,
       // Corners, not pills: a small radius for anything with an edge, `full` for real circles.
