@@ -3,20 +3,22 @@ import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/Chip';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Caption, SmallHeader } from '@/components/Typography';
-import { DayField } from '@/features/todos/components/DayField';
-import { TimeField } from '@/features/todos/components/TimeField';
+import { Caption } from '@/components/Typography';
+import { DatePickerDialog } from '@/features/todos/components/DatePickerDialog';
+import { NotesField } from '@/features/todos/components/NotesField';
+import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
+import { ReminderDialog } from '@/features/todos/components/ReminderDialog';
+import { SettingRow } from '@/features/todos/components/SettingRow';
+import { dueLabel } from '@/features/todos/dueLabel';
 import { useTodoEditor } from '@/features/todos/hooks/useTodoEditor';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
 import {
   buildPayload,
-  DEFAULT_REMINDER_TIME,
   emptyForm,
   formFromTodo,
-  type ReminderMode,
+  reminderSummary,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
 import { useToday } from '@/hooks/useToday';
@@ -24,8 +26,6 @@ import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
 type TodoEditScreenProps = NativeStackScreenProps<RootStackParamList, 'TodoEdit'>;
-
-const INPUT_CLASS = 'rounded border border-line bg-surface-muted px-3 font-sans text-base text-ink';
 
 interface TodoFormProps {
   initial: TodoFormValues;
@@ -51,18 +51,13 @@ function TodoForm({
 }: TodoFormProps) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<'list' | 'date' | 'reminder' | null>(null);
   const set = (changes: Partial<TodoFormValues>) =>
     setValues((previous) => ({ ...previous, ...changes }));
 
   async function save() {
     setError(await onSave(values));
   }
-
-  const reminderChoices: { mode: ReminderMode; label: string }[] = [
-    { mode: 'auto', label: `Op de dag zelf (${DEFAULT_REMINDER_TIME})` },
-    { mode: 'off', label: 'Geen' },
-    { mode: 'custom', label: 'Eigen tijdstip' },
-  ];
 
   return (
     <Screen
@@ -95,85 +90,75 @@ function TodoForm({
         </>
       }
     >
-      <View className="gap-5">
+      <View>
         <TextInput
           accessibilityLabel="Titel"
-          className={`h-12 ${INPUT_CLASS}`}
+          className="pb-3 pt-1 font-engraved text-2xl text-ink"
           placeholder="Titel"
           placeholderTextColor={palette.ink.subtle}
           value={values.title}
           onChangeText={(title) => set({ title })}
           autoFocus={isNew}
-        />
-        <TextInput
-          accessibilityLabel="Notities"
-          className={`min-h-24 py-2 ${INPUT_CLASS}`}
-          placeholder="Notities"
-          placeholderTextColor={palette.ink.subtle}
-          value={values.notes}
-          onChangeText={(notes) => set({ notes })}
           multiline
-          textAlignVertical="top"
         />
         {lists.length > 1 ? (
-          <View className="gap-2">
-            <SmallHeader className="text-ink-muted">Lijst</SmallHeader>
-            <View className="flex-row flex-wrap gap-2">
-              {lists.map((list) => (
-                <Chip
-                  key={list.id}
-                  label={list.name}
-                  selected={values.listId === list.id}
-                  onPress={() => set({ listId: list.id })}
-                />
-              ))}
-            </View>
-          </View>
+          <SettingRow
+            label="Lijst"
+            value={lists.find((list) => list.id === values.listId)?.name ?? 'Kies een lijst'}
+            onPress={() => setPicker('list')}
+          />
         ) : null}
-        <DayField
-          label="Einddatum"
+        <SettingRow
+          label="Datum"
+          value={values.dueDate ? dueLabel(values.dueDate, today) : 'Geen'}
+          empty={!values.dueDate}
+          onPress={() => setPicker('date')}
+        />
+        <SettingRow
+          label="Herinnering"
+          value={reminderSummary(values, today)}
+          empty={
+            values.reminderMode === 'off' || (values.reminderMode === 'auto' && !values.dueDate)
+          }
+          onPress={() => setPicker('reminder')}
+        />
+        <NotesField value={values.notes} onChange={(notes) => set({ notes })} />
+      </View>
+      {picker === 'list' ? (
+        <ListPickerDialog
+          lists={lists}
+          value={values.listId}
+          onSelect={(listId) => {
+            set({ listId });
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
+      {picker === 'date' ? (
+        <DatePickerDialog
+          quick
           value={values.dueDate}
           today={today}
-          allowClear
-          onChange={(dueDate) => set({ dueDate })}
+          onSelect={(dueDate) => {
+            set({ dueDate });
+            setPicker(null);
+          }}
+          onClear={() => {
+            set({ dueDate: null });
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
         />
-        <View className="gap-2">
-          <SmallHeader className="text-ink-muted">Herinnering</SmallHeader>
-          <View className="flex-row flex-wrap gap-2">
-            {reminderChoices.map(({ mode, label }) => (
-              <Chip
-                key={mode}
-                label={label}
-                selected={values.reminderMode === mode}
-                onPress={() =>
-                  set({
-                    reminderMode: mode,
-                    ...(mode === 'custom' && !values.reminderDate ? { reminderDate: today } : {}),
-                  })
-                }
-              />
-            ))}
-          </View>
-          {values.reminderMode === 'auto' && !values.dueDate ? (
-            <Caption>Kies een einddatum om op die dag een herinnering te krijgen.</Caption>
-          ) : null}
-        </View>
-        {values.reminderMode === 'custom' ? (
-          <View className="gap-5">
-            <DayField
-              label="Herinnering op"
-              value={values.reminderDate}
-              today={today}
-              onChange={(reminderDate) => set({ reminderDate })}
-            />
-            <TimeField
-              label="Om"
-              value={values.reminderTime}
-              onChange={(reminderTime) => set({ reminderTime })}
-            />
-          </View>
-        ) : null}
-      </View>
+      ) : null}
+      {picker === 'reminder' ? (
+        <ReminderDialog
+          values={values}
+          today={today}
+          onChange={set}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

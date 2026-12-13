@@ -6,6 +6,7 @@ import {
   formFromTodo,
   normalizeTime,
   parseTime,
+  reminderSummary,
   stepTime,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
@@ -156,5 +157,26 @@ describe('normalizeTime', () => {
     ['1745', '17:45'],
   ])('%s is %s', (text, expected) => {
     expect(normalizeTime(text)).toBe(expected);
+  });
+});
+
+describe('reminderSummary', () => {
+  const today = '2026-11-25';
+
+  it('summarises each mode on one line', () => {
+    expect(reminderSummary(form({ reminderMode: 'off' }), today)).toBe('Geen');
+    expect(reminderSummary(form({ reminderMode: 'auto', dueDate: '2026-11-28' }), today)).toBe(
+      'Op de dag, 09:00',
+    );
+    expect(
+      reminderSummary(
+        form({ reminderMode: 'custom', reminderDate: '2026-11-26', reminderTime: '14:30' }),
+        today,
+      ),
+    ).toBe('Morgen, 14:30');
+  });
+
+  it('shows no reminder for auto without a due day', () => {
+    expect(reminderSummary(form({ reminderMode: 'auto', dueDate: null }), today)).toBe('Geen');
   });
 });

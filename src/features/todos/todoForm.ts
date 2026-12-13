@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 
+import { dueLabel } from '@/features/todos/dueLabel';
 import { fromDayKey, toDayKey } from '@/lib/days';
 import type { Database } from '@/types/database';
 
@@ -117,6 +118,17 @@ export function formFromTodo(todo: Todo): TodoFormValues {
   const reminderTime = format(at, 'HH:mm');
   const isAuto = reminderDate === todo.due_date && reminderTime === DEFAULT_REMINDER_TIME;
   return { ...base, reminderMode: isAuto ? 'auto' : 'custom', reminderDate, reminderTime };
+}
+
+/** The reminder as one short line for a settings row: "Geen", "Op de dag, 09:00", "Morgen, 14:30". */
+export function reminderSummary(values: TodoFormValues, today: string): string {
+  if (values.reminderMode === 'off') return 'Geen';
+  if (values.reminderMode === 'auto') {
+    return values.dueDate ? `Op de dag, ${DEFAULT_REMINDER_TIME}` : 'Geen';
+  }
+  return values.reminderDate
+    ? `${dueLabel(values.reminderDate, today)}, ${values.reminderTime}`
+    : 'Kies een dag';
 }
 
 /** `HH:mm` moved by some minutes, wrapping around midnight; an invalid time counts as the default. */
