@@ -10,9 +10,11 @@ import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { SectionBand } from '@/components/SectionBand';
 import { Caption } from '@/components/Typography';
+import { SuggestionRow } from '@/features/todos/components/SuggestionRow';
 import { TodoRow } from '@/features/todos/components/TodoRow';
 import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
 import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
+import { type TodoSuggestion, useTodoSuggestions } from '@/features/todos/hooks/useTodoSuggestions';
 import { useTodos } from '@/features/todos/hooks/useTodos';
 import { buildPayload, emptyForm, type Todo } from '@/features/todos/todoForm';
 import { LIST_SOMEDAY } from '@/features/todos/notionImport';
@@ -46,8 +48,10 @@ export function TodosScreen() {
   const today = useToday();
   const todoState = useTodos();
   const listState = useTodoLists();
+  const suggestionState = useTodoSuggestions();
   const { reload: reloadTodos } = todoState;
   const { reload: reloadLists } = listState;
+  const { reload: reloadSuggestions } = suggestionState;
   const {
     allIsFavorite,
     lastListId: listFilter,
@@ -71,7 +75,8 @@ export function TodosScreen() {
       void reloadTodos();
       void reloadLists();
       void reloadSettings();
-    }, [reloadTodos, reloadLists, reloadSettings]),
+      void reloadSuggestions();
+    }, [reloadTodos, reloadLists, reloadSettings, reloadSuggestions]),
   );
 
   const visible = useMemo(
@@ -123,6 +128,10 @@ export function TodosScreen() {
     }
   }
 
+  async function acceptSuggestion(suggestion: TodoSuggestion) {
+    if (await suggestionState.accept(suggestion, quickAddList)) void reloadTodos();
+  }
+
   function renderRow(todo: Todo, isLast: boolean) {
     return (
       <TodoRow
@@ -166,7 +175,7 @@ export function TodosScreen() {
   }
 
   const isLoading = todoState.isLoading || listState.isLoading;
-  const error = todoState.error ?? listState.error ?? addError;
+  const error = todoState.error ?? listState.error ?? suggestionState.error ?? addError;
 
   return (
     <Screen
@@ -254,6 +263,25 @@ export function TodosScreen() {
         </View>
       ) : null}
       {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
+      {suggestionState.suggestions.length > 0 ? (
+        <View>
+          <SectionBand
+            title="Uit je e-mail"
+            className="-mx-4 px-4"
+            count={suggestionState.suggestions.length}
+          />
+          {suggestionState.suggestions.map((suggestion, index) => (
+            <SuggestionRow
+              key={suggestion.id}
+              suggestion={suggestion}
+              isLast={index === suggestionState.suggestions.length - 1}
+              onAccept={acceptSuggestion}
+              onDismiss={suggestionState.dismiss}
+              onOpenMail={(messageId) => navigation.navigate('EmailMessage', { messageId })}
+            />
+          ))}
+        </View>
+      ) : null}
       {isLoading ? (
         <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
       ) : groups.length === 0 && !(showDone && completed.length > 0) ? (

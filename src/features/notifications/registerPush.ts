@@ -26,7 +26,7 @@ export async function registerForPush(): Promise<string | null> {
   if (Platform.OS === 'android') {
     // Android 8+ needs a channel before anything can be shown.
     await setNotificationChannelAsync('default', {
-      name: 'Herinneringen',
+      name: 'Meldingen',
       importance: AndroidImportance.HIGH,
     });
   }

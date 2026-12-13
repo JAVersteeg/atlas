@@ -326,10 +326,43 @@ export interface Database {
           has_attachments: boolean;
           size: number;
           headers: Record<string, string>;
+          /** Set by the sync for mail that arrived after triage existed; null for imported mail. */
+          class: 'personal' | 'bulk' | 'automated' | null;
           created_at: string;
         };
         Insert: never;
         Update: never;
+        Relationships: [];
+      };
+      mail_vips: {
+        Row: {
+          /** Lower-case sender address. */
+          address: string;
+          created_at: string;
+        };
+        Insert: { address: string; created_at?: string };
+        Update: never;
+        Relationships: [];
+      };
+      todo_suggestions: {
+        Row: {
+          id: string;
+          thread_key: string;
+          message_id: string | null;
+          title: string;
+          sender: string;
+          status: 'open' | 'accepted' | 'dismissed';
+          todo_id: string | null;
+          created_at: string;
+          resolved_at: string | null;
+        };
+        // The sync creates suggestions; the app only resolves them.
+        Insert: never;
+        Update: {
+          status?: 'open' | 'accepted' | 'dismissed';
+          todo_id?: string | null;
+          resolved_at?: string | null;
+        };
         Relationships: [];
       };
       calendar_events: {

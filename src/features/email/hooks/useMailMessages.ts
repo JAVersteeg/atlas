@@ -41,7 +41,7 @@ function fetchPage(folderId: string, offset: number) {
 
 /**
  * One folder's messages, newest first, a page at a time. The first page reloads whenever the
- * screen comes into focus, so new mail shows up. Mount it with `key={folderId}` per folder.
+ * screen comes into focus, or on `refresh`, so new mail shows up. Mount it with `key={folderId}`.
  */
 export function useMailMessages(folderId: string) {
   const [messages, setMessages] = useState<MailListItem[]>([]);
@@ -52,24 +52,28 @@ export function useMailMessages(folderId: string) {
   // Ignores the answer of a request that a newer one has replaced.
   const latest = useRef(0);
 
+  /** Reloads the first page; pull-to-refresh awaits it. */
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    const { data, error: loadError } = await fetchPage(folderId, 0);
+    if (request !== latest.current) return;
+    if (loadError) {
+      setError(LOAD_ERROR);
+    } else {
+      setMessages(visible(data));
+      setHasMore(data.length === PAGE_SIZE);
+      setError(null);
+    }
+    setIsLoading(false);
+  }, [folderId]);
+
   useFocusEffect(
     useCallback(() => {
-      const request = ++latest.current;
-      void fetchPage(folderId, 0).then(({ data, error: loadError }) => {
-        if (request !== latest.current) return;
-        if (loadError) {
-          setError(LOAD_ERROR);
-        } else {
-          setMessages(visible(data));
-          setHasMore(data.length === PAGE_SIZE);
-          setError(null);
-        }
-        setIsLoading(false);
-      });
+      void load();
       return () => {
         latest.current++;
       };
-    }, [folderId]),
+    }, [load]),
   );
 
   const loadMore = useCallback(async () => {
@@ -120,5 +124,5 @@ export function useMailMessages(folderId: string) {
     Alert.alert('Actie mislukt', 'Het bericht is teruggezet. Probeer het opnieuw.');
   }, []);
 
-  return { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform };
+  return { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform, refresh: load };
 }

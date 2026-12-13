@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Archive, Flag, FolderInput, MailOpen, Trash2 } from 'lucide-react-native';
+import { Archive, Flag, FolderInput, MailOpen, Star, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { DropdownMenu } from '@/components/DropdownMenu';
 import { Screen } from '@/components/Screen';
@@ -12,6 +12,7 @@ import { FolderPickerDialog } from '@/features/email/components/FolderPickerDial
 import { useMailFolders } from '@/features/email/hooks/useMailFolders';
 import { type MailMessage, useMailMessage } from '@/features/email/hooks/useMailMessage';
 import { useMessageActions } from '@/features/email/hooks/useMessageActions';
+import { useSenderVip } from '@/features/email/hooks/useSenderVip';
 import {
   addressLabel,
   bodyText,
@@ -33,6 +34,7 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
   const { folders } = useMailFolders();
   const [isMoving, setIsMoving] = useState(false);
   const actions = useMessageActions({ message, setFlags, onLeave: navigation.goBack });
+  const vip = useSenderVip(message?.from_address ?? null);
 
   const flagged = message?.flags.includes(FLAGGED) ?? false;
   const inArchive = folders.find((f) => f.id === message?.folder_id)?.path === 'Archive';
@@ -61,6 +63,18 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
                   onPress: actions.toggleFlag,
                 },
                 { label: 'Ongelezen markeren', icon: MailOpen, onPress: actions.markUnread },
+                ...(message.from_address
+                  ? [
+                      {
+                        label: vip.isVip ? 'VIP-markering weghalen' : 'Afzender als VIP markeren',
+                        icon: Star,
+                        onPress: () =>
+                          void vip.toggle().then((ok) => {
+                            if (!ok) Alert.alert('Opslaan mislukt', 'Probeer het opnieuw.');
+                          }),
+                      },
+                    ]
+                  : []),
                 { label: 'Verplaatsen naar…', icon: FolderInput, onPress: () => setIsMoving(true) },
               ]}
             />
@@ -75,7 +89,7 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
       ) : message === null ? (
         <Caption>Dit bericht bestaat niet meer.</Caption>
       ) : (
-        <MessageBody message={message} flagged={flagged} />
+        <MessageBody message={message} flagged={flagged} isVip={vip.isVip} />
       )}
       {isMoving ? (
         <FolderPickerDialog
@@ -114,9 +128,10 @@ function HeaderButton({ label, onPress, children }: HeaderButtonProps) {
 interface MessageBodyProps {
   message: MailMessage;
   flagged: boolean;
+  isVip: boolean;
 }
 
-function MessageBody({ message, flagged }: MessageBodyProps) {
+function MessageBody({ message, flagged, isVip }: MessageBodyProps) {
   const body = bodyText(message.body_text, message.body_html);
   const clipped = body.length > MAX_CHARS;
   return (
@@ -137,6 +152,7 @@ function MessageBody({ message, flagged }: MessageBodyProps) {
         ) : null}
         <Caption>{fullDate(message.sent_at)}</Caption>
         {flagged ? <Caption>Gemarkeerd.</Caption> : null}
+        {isVip ? <Caption>VIP-afzender: nieuwe mail wordt gemeld.</Caption> : null}
         {message.has_attachments ? <Caption>Bevat bijlagen, die Atlas niet toont.</Caption> : null}
       </SectionCard>
       <View>

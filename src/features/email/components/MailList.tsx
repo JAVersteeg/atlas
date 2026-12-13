@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Mail } from 'lucide-react-native';
-import { useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -19,15 +19,24 @@ import { palette } from '@/theme/palette';
 interface MailListProps {
   folderId: string;
   folders: MailFolder[];
+  /** Filled with a function that reloads the list, for the screen's pull-to-refresh. */
+  refreshRef: RefObject<(() => Promise<void>) | null>;
 }
 
 /** The messages of one folder, newest first. Mount it with `key={folderId}`. */
-export function MailList({ folderId, folders }: MailListProps) {
+export function MailList({ folderId, folders, refreshRef }: MailListProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const today = useToday();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform } =
+  const { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform, refresh } =
     useMailMessages(folderId);
+
+  useEffect(() => {
+    refreshRef.current = refresh;
+    return () => {
+      refreshRef.current = null;
+    };
+  }, [refresh, refreshRef]);
 
   if (isLoading) return <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />;
   if (error && messages.length === 0) {

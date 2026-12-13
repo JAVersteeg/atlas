@@ -74,6 +74,11 @@ export function senderLabel(name: string | null, address: string | null): string
   return name?.trim() || address || 'Onbekende afzender';
 }
 
+/** The form a sender's address is stored in for VIPs: trimmed and lower-case. */
+export function senderKey(address: string): string {
+  return address.trim().toLowerCase();
+}
+
 export function addressLabel({ name, address }: MailAddress): string {
   return name.trim() ? `${name.trim()} <${address}>` : address;
 }
