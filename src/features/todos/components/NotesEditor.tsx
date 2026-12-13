@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, TextInput, type TextInputInstance } from 'react-native';
+import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 
+import { Text } from '@/components/Text';
 import {
   backspaceAtStart,
   inputSpill,
@@ -32,10 +33,11 @@ const BLUR_GRACE_MS = 150;
 const REPEAT_SUBMIT_MS = 250;
 
 /**
- * Looks the same but is a change of text style, so Android measures the input from the text it is
- * given instead of from its own copy of what was typed (which only a keystroke refreshes).
+ * Room under the active line's text, more than a row of any type. The keyboard's return key types a
+ * line break into the input before the editor splits the line; without room for the new row the
+ * input would scroll its text out of sight until the split.
  */
-const REMEASURE = { textTransform: 'none' } as const;
+const ROW_ROOM = 40;
 
 interface Selection {
   start: number;
@@ -45,11 +47,11 @@ interface Selection {
 interface LineInputProps {
   block: NoteBlock;
   first: boolean;
-  placeholder: string;
+  placeholder?: string;
   /** Set when an edit put the caret somewhere in this line. */
   caret: Caret | null;
-  /** For the render before an edit of this line: see `REMEASURE`. */
-  remeasure: boolean;
+  /** The line typed in: its input reaches `ROW_ROOM` below its text. */
+  active: boolean;
   onChangeText: (id: string, text: string) => void;
   onSubmit: (id: string) => void;
   onBackspace: (id: string) => void;
@@ -64,7 +66,7 @@ function LineInput({
   first,
   placeholder,
   caret,
-  remeasure,
+  active,
   onChangeText,
   onSubmit,
   onBackspace,
@@ -81,34 +83,43 @@ function LineInput({
   }, [caret]);
 
   const level = block.hashes ? headingLevel(block.hashes) : null;
-  const type = level
-    ? `${NOTE_HEADING_CLASS[level]} ${first ? '' : NOTE_HEADING_SPACE[level]}`
-    : NOTE_TEXT_CLASS;
+  const type = level ? NOTE_HEADING_CLASS[level] : NOTE_TEXT_CLASS;
   return (
-    <TextInput
-      ref={input}
-      accessibilityLabel={level ? `Kop ${level}` : 'Notitieregel'}
-      className={`p-0 text-ink ${type}`}
-      style={remeasure ? REMEASURE : undefined}
-      value={block.text}
-      placeholder={placeholder}
-      placeholderTextColor={palette.ink.subtle}
-      // Wraps long lines. "none" keeps the keyboard's return key (submitting shows a done tick);
-      // it types a line break that the editor splits off. A hardware Enter submits instead.
-      multiline
-      scrollEnabled={false}
-      submitBehavior="submit"
-      returnKeyType="none"
-      textAlignVertical="top"
-      onChangeText={(text) => onChangeText(block.id, text)}
-      onSubmitEditing={() => onSubmit(block.id)}
-      onKeyPress={(event) => {
-        if (event.nativeEvent.key === 'Backspace') onBackspace(block.id);
-      }}
-      onSelectionChange={(event) => onSelection(block.id, event.nativeEvent.selection)}
-      onFocus={() => onFocus(block.id)}
-      onBlur={() => onBlur(block.id)}
-    />
+    <View className={level && !first ? NOTE_HEADING_SPACE[level] : undefined}>
+      {/* The line's height comes from this hidden copy of its text: Android sizes an input from what
+          was typed into it, which can be ahead of the line (a line break that is about to go). */}
+      <Text
+        className={`opacity-0 ${type}`}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {block.text || ' '}
+      </Text>
+      <TextInput
+        ref={input}
+        accessibilityLabel={level ? `Kop ${level}` : 'Notitieregel'}
+        className={`absolute inset-x-0 top-0 p-0 text-ink ${type}`}
+        style={{ bottom: active ? -ROW_ROOM : 0 }}
+        value={block.text}
+        placeholder={placeholder}
+        placeholderTextColor={palette.ink.subtle}
+        // Wraps long lines. "none" keeps the keyboard's return key (submitting shows a done tick);
+        // it types a line break that the editor splits off. A hardware Enter submits instead.
+        multiline
+        scrollEnabled={false}
+        submitBehavior="submit"
+        returnKeyType="none"
+        textAlignVertical="top"
+        onChangeText={(text) => onChangeText(block.id, text)}
+        onSubmitEditing={() => onSubmit(block.id)}
+        onKeyPress={(event) => {
+          if (event.nativeEvent.key === 'Backspace') onBackspace(block.id);
+        }}
+        onSelectionChange={(event) => onSelection(block.id, event.nativeEvent.selection)}
+        onFocus={() => onFocus(block.id)}
+        onBlur={() => onBlur(block.id)}
+      />
+    </View>
   );
 }
 
@@ -129,8 +140,8 @@ interface NotesEditorProps {
 interface EditorState {
   blocks: NoteBlock[];
   caret: Caret | null;
-  /** The line rendered with `REMEASURE`, before its edit. */
-  remeasure: string | null;
+  /** The line that last took focus. */
+  active: string | null;
 }
 
 /**
@@ -143,7 +154,7 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
     const blocks = parseBlocks(initial, newId);
     const line =
       focusLine === undefined ? undefined : blocks[Math.min(focusLine, blocks.length - 1)];
-    return { blocks, caret: line ? { id: line.id, at: line.text.length } : null, remeasure: null };
+    return { blocks, caret: line ? { id: line.id, at: line.text.length } : null, active: null };
   });
   // Event handlers read and write the lines here: several events can arrive before a render.
   const blocks = useRef(state.blocks);
@@ -153,8 +164,6 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
   const lastSubmit = useRef({ id: '', at: 0 });
   /** The line whose input may still show the text from before an edit. */
   const spill = useRef<Spill | null>(null);
-  /** An edit waiting for the render that makes its line measure again (see `commit`). */
-  const pending = useRef<BlockEdit | null>(null);
   const callbacks = useRef({ onChange, onStart, onDone });
 
   useEffect(() => {
@@ -168,45 +177,15 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
     [],
   );
 
-  useLayoutEffect(() => {
-    const edit = pending.current;
-    if (!edit) return;
-    pending.current = null;
+  const commit = useCallback((edit: BlockEdit) => {
+    if (edit.blocks === blocks.current) return;
+    blocks.current = edit.blocks;
     // A caret still on its way to a line stays until that line has applied it.
     setState((previous) => ({
+      ...previous,
       blocks: edit.blocks,
       caret: edit.caret ?? previous.caret,
-      remeasure: null,
     }));
-    // The edit is queued together with a state change, so this runs after that render.
-  }, [state]);
-
-  /**
-   * Shows an edit of the line `input` names, whose input shows `input.text`. If the edit gives the
-   * line other text or another style, Android would size it from what the input showed; one render
-   * of that text with `REMEASURE` first makes it measure the edit itself.
-   */
-  const commit = useCallback((edit: BlockEdit, input: { id: string; text: string }) => {
-    if (edit.blocks === blocks.current) return;
-    const before = blocks.current.find((block) => block.id === input.id);
-    const after = edit.blocks.find((block) => block.id === input.id);
-    blocks.current = edit.blocks;
-    if (before && after && (after.text !== input.text || after.hashes !== before.hashes)) {
-      pending.current = edit;
-      setState((previous) => ({
-        ...previous,
-        blocks: previous.blocks.map((block) =>
-          block.id === input.id ? { ...block, text: input.text } : block,
-        ),
-        remeasure: input.id,
-      }));
-    } else {
-      setState((previous) => ({
-        blocks: edit.blocks,
-        caret: edit.caret ?? previous.caret,
-        remeasure: null,
-      }));
-    }
     callbacks.current.onChange(serializeBlocks(edit.blocks));
   }, []);
 
@@ -214,7 +193,7 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
     (id: string, text: string) => {
       const typed = typeInBlock(blocks.current, id, text, newId, spill.current);
       spill.current = typed.spill;
-      commit(typed.edit, { id, text });
+      commit(typed.edit);
     },
     [commit],
   );
@@ -231,7 +210,7 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
       const selection = selections.current.get(id) ?? { start: length, end: length };
       const edit = pressEnter(blocks.current, id, selection, newId);
       spill.current = inputSpill(id, line.text, edit.blocks);
-      commit(edit, { id, text: line.text });
+      commit(edit);
     },
     [commit],
   );
@@ -244,7 +223,7 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
       if (selection?.start !== 0 || selection.end !== 0) return;
       const edit = backspaceAtStart(blocks.current, id);
       spill.current = inputSpill(id, line.text, edit.blocks);
-      commit(edit, { id, text: line.text });
+      commit(edit);
     },
     [commit],
   );
@@ -256,6 +235,7 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
 
   const handleFocus = useCallback((id: string) => {
     focused.current = id;
+    setState((previous) => (previous.active === id ? previous : { ...previous, active: id }));
     callbacks.current.onStart();
   }, []);
 
@@ -287,10 +267,9 @@ export function NotesEditor({ initial, focusLine, onChange, onStart, onDone }: N
           key={block.id}
           block={block}
           first={index === 0}
-          // An empty input measures shorter than a line of text; a blank placeholder evens it out.
-          placeholder={state.blocks.length === 1 ? 'Notities' : ' '}
+          placeholder={state.blocks.length === 1 ? 'Notities' : undefined}
           caret={state.caret?.id === block.id ? state.caret : null}
-          remeasure={state.remeasure === block.id}
+          active={state.active === block.id}
           onChangeText={handleChangeText}
           onSubmit={handleSubmit}
           onBackspace={handleBackspace}

@@ -4,10 +4,11 @@
  */
 export const NOTE_TEXT_CLASS = 'font-geo text-[1rem] font-normal';
 
+/** Headings are the note text in bold, a step larger per level. */
 export const NOTE_HEADING_CLASS = {
-  1: 'font-engraved text-[1.25rem] font-normal',
-  2: 'font-engraved text-[1.125rem] font-normal',
-  3: 'font-engraved text-[1rem] font-normal',
+  1: 'font-geo text-[1.25rem] font-bold',
+  2: 'font-geo text-[1.125rem] font-bold',
+  3: 'font-geo text-[1rem] font-bold',
 } as const;
 
 /** Space above a heading that isn't the first line. */
