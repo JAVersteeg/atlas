@@ -67,6 +67,12 @@ Still to do before reminders arrive on the phone:
 - Deploy `supabase/functions/send-reminders` (and `_shared/push.ts`) to the Windows mini-PC's Edge Runtime, with `verify_jwt = false`. `pg_cron` calls `http://kong:8000/functions/v1/send-reminders` every minute.
 - Notion import (step 6): needs a sample export.
 
+## Email status (2026-12-13)
+
+Built: spike, schema, sync, viewer and mail actions (steps 1, 2, 3 and 6), and the rule-based part of 4 and 5. New Postvak IN mail gets a `class` (bulk, automated or personal, from its headers). Unread personal mail from a VIP sender (`mail_vips`, set from the message menu) is flagged `\Flagged` on the server, pushed in one batch, and suggested as a todo (`todo_suggestions`, one per thread, shown on the Todo's tab). A push goes out when no folder has synced for 24 hours. Tapping a push opens the mail or todo. Pulling down the mail list runs a quick `sync-mail` (new mail only); a lock in `mail_sync_state` keeps it from overlapping the cron run.
+
+Left out on purpose: the Haiku classifier (VIP-only importance needs none), keyword and "always ignore" rules, and learning VIPs from taps. Deployed to the mini-PC on 2026-12-13, see `mini_pc_deploy.md`.
+
 ## Open before starting
 
 - Notion export format and where you'll drop it (gitignored path).
