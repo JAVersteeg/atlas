@@ -11,6 +11,23 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "production": {
+      "corepack": true,
+      "pnpm": "10.32.1",
+      "autoIncrement": true,
+      "environment": "production",
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
     }
   }
 }
