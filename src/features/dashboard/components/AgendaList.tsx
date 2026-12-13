@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { Check } from 'lucide-react-native';
+import { Briefcase, Check } from 'lucide-react-native';
 import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -12,6 +12,8 @@ interface AgendaListProps {
   items: AgendaItem[];
   nowIndex: number;
   now: Date;
+  /** Ids of the work todo lists; their todos get a briefcase. */
+  workListIds: ReadonlySet<string>;
   onToggleTodo: (todoId: string, done: boolean) => void;
   onOpenTodo: (todoId: string) => void;
 }
@@ -36,7 +38,14 @@ function NowLine({ now }: { now: Date }) {
 }
 
 /** Today in order: overdue todos, appointments and timed todos, then todos without a time. */
-export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: AgendaListProps) {
+export function AgendaList({
+  items,
+  nowIndex,
+  now,
+  workListIds,
+  onToggleTodo,
+  onOpenTodo,
+}: AgendaListProps) {
   if (items.length === 0) {
     return (
       <Text className="border-t border-line py-3 font-geo text-sm font-normal text-ink-subtle">
@@ -80,6 +89,7 @@ export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: A
           ) : (
             <TodoLine
               item={item}
+              isWork={workListIds.has(item.todo.list_id)}
               onToggle={() => onToggleTodo(item.todo.id, item.todo.completed_at === null)}
               onOpen={() => onOpenTodo(item.todo.id)}
             />
@@ -93,11 +103,12 @@ export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: A
 
 interface TodoLineProps {
   item: Extract<AgendaItem, { type: 'todo' }>;
+  isWork: boolean;
   onToggle: () => void;
   onOpen: () => void;
 }
 
-function TodoLine({ item, onToggle, onOpen }: TodoLineProps) {
+function TodoLine({ item, isWork, onToggle, onOpen }: TodoLineProps) {
   const done = item.todo.completed_at !== null;
   return (
     <View className="flex-row items-center gap-2.5 border-t border-line">
@@ -112,6 +123,7 @@ function TodoLine({ item, onToggle, onOpen }: TodoLineProps) {
         >
           {item.overdue ? 'te laat' : item.at ? time(item.at) : '–'}
         </Text>
+        {isWork ? <Briefcase size={14} color={palette.accent.DEFAULT} strokeWidth={2} /> : null}
         <Text
           className={`flex-1 font-geo text-base font-normal ${done ? 'text-ink-faint line-through' : 'text-ink'}`}
           numberOfLines={2}

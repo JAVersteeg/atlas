@@ -18,7 +18,9 @@ import { useMailSummary } from '@/features/dashboard/hooks/useMailSummary';
 import { useTooltipSelection } from '@/features/dashboard/hooks/useTooltipSelection';
 import { usePlannedTrainings } from '@/features/training/hooks/usePlannedTrainings';
 import { nextTrainings } from '@/features/training/nextTrainings';
+import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
 import { useTodos } from '@/features/todos/hooks/useTodos';
+import { LIST_WORK } from '@/features/todos/notionImport';
 import { useNow } from '@/hooks/useNow';
 import { useToday } from '@/hooks/useToday';
 import { fromDayKey } from '@/lib/days';
@@ -35,13 +37,20 @@ export function DashboardScreen() {
   const { todos, reload, setDone, error: todoError } = useTodos();
   const calendar = useCalendarEvents(today, CALENDAR_DAYS);
   const { trainings, error: trainingError } = usePlannedTrainings(today);
+  const { lists, reload: reloadLists } = useTodoLists();
   const mail = useMailSummary();
   const tooltip = useTooltipSelection();
 
   useFocusEffect(
     useCallback(() => {
       void reload();
-    }, [reload]),
+      void reloadLists();
+    }, [reload, reloadLists]),
+  );
+
+  const workListIds = useMemo(
+    () => new Set(lists.filter((list) => list.name === LIST_WORK).map((list) => list.id)),
+    [lists],
   );
 
   const schedule = useMemo(
@@ -100,6 +109,7 @@ export function DashboardScreen() {
             items={schedule.agenda}
             nowIndex={schedule.nowIndex}
             now={now}
+            workListIds={workListIds}
             onToggleTodo={(todoId, done) => void setDone(todoId, done)}
             onOpenTodo={(todoId) => navigation.navigate('TodoEdit', { todoId })}
           />
