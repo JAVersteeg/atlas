@@ -1,8 +1,10 @@
+import { type NavigationAction, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
@@ -11,6 +13,7 @@ import { NotesField } from '@/features/todos/components/NotesField';
 import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { ReminderDialog } from '@/features/todos/components/ReminderDialog';
 import { SettingRow } from '@/features/todos/components/SettingRow';
+import { UnsavedDialog } from '@/features/todos/components/UnsavedDialog';
 import { dueLabel } from '@/features/todos/dueLabel';
 import { useTodoEditor } from '@/features/todos/hooks/useTodoEditor';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
@@ -65,6 +68,7 @@ function ContextRow({ value, onChange }: ContextRowProps) {
 }
 
 interface TodoFormProps {
+  navigation: TodoEditScreenProps['navigation'];
   initial: TodoFormValues;
   lists: TodoList[];
   today: string;
@@ -72,11 +76,14 @@ interface TodoFormProps {
   onBack: () => void;
   /** An error from loading or saving, shown above the save button. */
   loadError: string | null;
+  /** Resolves to an error, or null once saved; the form then goes back. */
   onSave: (values: TodoFormValues) => Promise<string | null>;
-  onDelete: () => void;
+  /** Resolves to true once the todo is gone. */
+  onDelete: () => Promise<boolean>;
 }
 
 function TodoForm({
+  navigation,
   initial,
   lists,
   today,
@@ -86,14 +93,36 @@ function TodoForm({
   onSave,
   onDelete,
 }: TodoFormProps) {
+  const [initialValues] = useState(initial);
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  // Saved or deleted: the screen may close without asking.
+  const [done, setDone] = useState(false);
   const [picker, setPicker] = useState<'list' | 'date' | 'reminder' | null>(null);
   const set = (changes: Partial<TodoFormValues>) =>
     setValues((previous) => ({ ...previous, ...changes }));
+  const dirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
   async function save() {
-    setError(await onSave(values));
+    const saveError = await onSave(values);
+    setError(saveError);
+    if (saveError === null) setDone(true);
+  }
+
+  // Leave only after the render that lifts the unsaved-changes guard.
+  useEffect(() => {
+    if (done) onBack();
+  }, [done, onBack]);
+
+  // The blocked back action, replayed when the changes are discarded.
+  const [leaving, setLeaving] = useState<NavigationAction | null>(null);
+  usePreventRemove(dirty && !done, ({ data }) => setLeaving(data.action));
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function remove() {
+    setConfirmingDelete(false);
+    if (await onDelete()) setDone(true);
+    else setError('Verwijderen mislukt. Probeer het opnieuw.');
   }
 
   return (
@@ -105,7 +134,7 @@ function TodoForm({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Verwijderen"
-            onPress={onDelete}
+            onPress={() => setConfirmingDelete(true)}
             className="h-11 w-11 items-center justify-center"
           >
             <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
@@ -189,6 +218,29 @@ function TodoForm({
           onClose={() => setPicker(null)}
         />
       ) : null}
+      {confirmingDelete ? (
+        <ConfirmDialog
+          title="Todo verwijderen?"
+          body={initialValues.title}
+          confirmLabel="Verwijderen"
+          onConfirm={() => void remove()}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
+      {leaving ? (
+        <UnsavedDialog
+          isNew={isNew}
+          onSave={() => {
+            setLeaving(null);
+            void save();
+          }}
+          onDiscard={() => {
+            setLeaving(null);
+            navigation.dispatch(leaving);
+          }}
+          onClose={() => setLeaving(null)}
+        />
+      ) : null}
       {picker === 'reminder' ? (
         <ReminderDialog
           values={values}
@@ -214,26 +266,8 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
   async function save(values: TodoFormValues): Promise<string | null> {
     const result = buildPayload(values);
     if (!result.ok) return result.error;
-    if (await editor.save(result.payload)) {
-      navigation.goBack();
-      return null;
-    }
+    if (await editor.save(result.payload)) return null;
     return 'Opslaan mislukt. Probeer het opnieuw.';
-  }
-
-  function confirmDelete() {
-    Alert.alert('Todo verwijderen?', editor.todo?.title, [
-      { text: 'Annuleren', style: 'cancel' },
-      {
-        text: 'Verwijderen',
-        style: 'destructive',
-        onPress: () => {
-          void editor.remove().then((removed) => {
-            if (removed) navigation.goBack();
-          });
-        },
-      },
-    ]);
   }
 
   if (!ready) {
@@ -250,6 +284,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
 
   return (
     <TodoForm
+      navigation={navigation}
       initial={
         editor.todo
           ? formFromTodo(editor.todo)
@@ -261,7 +296,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
       onBack={navigation.goBack}
       loadError={listsError}
       onSave={save}
-      onDelete={confirmDelete}
+      onDelete={editor.remove}
     />
   );
 }
