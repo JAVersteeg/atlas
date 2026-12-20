@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Archive, Flag, FolderInput, MailOpen, Star, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { DropdownMenu } from '@/components/DropdownMenu';
 import { Screen } from '@/components/Screen';
@@ -20,6 +20,7 @@ import {
   fullDate,
   senderLabel,
 } from '@/features/email/mailFormat';
+import { showNotice } from '@/lib/notice';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
@@ -70,7 +71,11 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
                         icon: Star,
                         onPress: () =>
                           void vip.toggle().then((ok) => {
-                            if (!ok) Alert.alert('Opslaan mislukt', 'Probeer het opnieuw.');
+                            if (!ok)
+                              showNotice({
+                                title: 'Opslaan mislukt',
+                                body: 'Probeer het opnieuw.',
+                              });
                           }),
                       },
                     ]

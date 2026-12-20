@@ -2,8 +2,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CircleCheckBig, Plus } from 'lucide-react-native';
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { SectionBand } from '@/components/SectionBand';
@@ -59,19 +60,8 @@ export function HabitsScreen() {
     [navigation],
   );
 
-  function confirmArchive(habit: Habit) {
-    Alert.alert('Gewoonte archiveren?', habit.name, [
-      { text: 'Annuleren', style: 'cancel' },
-      {
-        text: 'Archiveren',
-        style: 'destructive',
-        onPress: () => {
-          void archiveHabit(habit.id);
-          setEditingHabit(null);
-        },
-      },
-    ]);
-  }
+  // Asked on top of the edit dialog, which stays open if the archive is cancelled.
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
 
   return (
     <Screen
@@ -163,8 +153,21 @@ export function HabitsScreen() {
           onSave={async (changes) => {
             if (await updateHabit(editingHabit.id, changes)) setEditingHabit(null);
           }}
-          onArchive={() => confirmArchive(editingHabit)}
+          onArchive={() => setConfirmingArchive(true)}
           onClose={() => setEditingHabit(null)}
+        />
+      ) : null}
+      {editingHabit && confirmingArchive ? (
+        <ConfirmDialog
+          title="Gewoonte archiveren?"
+          body={editingHabit.name}
+          confirmLabel="Archiveren"
+          onConfirm={() => {
+            void archiveHabit(editingHabit.id);
+            setConfirmingArchive(false);
+            setEditingHabit(null);
+          }}
+          onClose={() => setConfirmingArchive(false)}
         />
       ) : null}
     </Screen>

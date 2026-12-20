@@ -1,6 +1,6 @@
 import { EyeOff, Mail } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
@@ -12,6 +12,7 @@ import { useMailFolders } from '@/features/email/hooks/useMailFolders';
 import { syncMailNow } from '@/features/email/mailActions';
 import { folderLabel } from '@/features/email/mailFormat';
 import { syncSummary } from '@/features/email/mailSyncStatus';
+import { showNotice } from '@/lib/notice';
 import { palette } from '@/theme/palette';
 
 type Dialog = 'pick' | 'manage' | null;
@@ -34,10 +35,10 @@ export function EmailScreen() {
   const failed = folders.filter((f) => f.last_error);
   const hasErrors = failed.length > 0;
   const showSyncErrors = () =>
-    Alert.alert(
-      'Synchronisatie mislukt',
-      failed.map((f) => `${folderLabel(f.path)}: ${f.last_error}`).join('\n\n'),
-    );
+    showNotice({
+      title: 'Synchronisatie mislukt',
+      body: failed.map((f) => `${folderLabel(f.path)}: ${f.last_error}`).join('\n\n'),
+    });
 
   return (
     <Screen
@@ -92,7 +93,7 @@ export function EmailScreen() {
           folders={folders}
           onToggle={(toggled) => {
             void setHidden(toggled.id, !toggled.hidden).then((ok) => {
-              if (!ok) Alert.alert('Opslaan mislukt', 'Probeer het opnieuw.');
+              if (!ok) showNotice({ title: 'Opslaan mislukt', body: 'Probeer het opnieuw.' });
             });
           }}
           onClose={() => setDialog('pick')}

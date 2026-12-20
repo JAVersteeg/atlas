@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { NoticeHost } from '@/components/NoticeHost';
 import { useNotificationTap } from '@/features/notifications/useNotificationTap';
 import { usePushRegistration } from '@/features/notifications/usePushRegistration';
 import { navigationRef } from '@/navigation/navigationRef';
@@ -55,6 +56,7 @@ export default function App() {
           <RootNavigator />
           <StatusBar style="light" />
         </NavigationContainer>
+        <NoticeHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

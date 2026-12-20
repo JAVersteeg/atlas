@@ -1,8 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Star, Trash2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
@@ -115,13 +116,7 @@ export function TodoListsScreen({ navigation }: TodoListsScreenProps) {
   const { lists, isLoading, error, addList, renameList, setFavorite, deleteList } = useTodoLists();
   const { allIsFavorite, setAllFavorite } = useTodoSettings();
   const [draft, setDraft] = useState('');
-
-  function confirmDelete(list: TodoList) {
-    Alert.alert('Lijst verwijderen?', `${list.name} en alle todo's erin worden verwijderd.`, [
-      { text: 'Annuleren', style: 'cancel' },
-      { text: 'Verwijderen', style: 'destructive', onPress: () => void deleteList(list.id) },
-    ]);
-  }
+  const [deleting, setDeleting] = useState<TodoList | null>(null);
 
   async function add() {
     if (await addList(draft)) setDraft('');
@@ -155,11 +150,23 @@ export function TodoListsScreen({ navigation }: TodoListsScreenProps) {
               canDelete={lists.length > 1}
               onRename={(name) => void renameList(list.id, name)}
               onToggleFavorite={() => void setFavorite(list.id, !list.is_favorite)}
-              onDelete={() => confirmDelete(list)}
+              onDelete={() => setDeleting(list)}
             />
           ))}
         </View>
       )}
+      {deleting ? (
+        <ConfirmDialog
+          title="Lijst verwijderen?"
+          body={`${deleting.name} en alle todo's erin worden verwijderd.`}
+          confirmLabel="Verwijderen"
+          onConfirm={() => {
+            void deleteList(deleting.id);
+            setDeleting(null);
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

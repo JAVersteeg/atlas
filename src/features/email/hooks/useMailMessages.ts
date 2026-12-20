@@ -1,9 +1,9 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { hiddenMessageIds, runMailAction } from '@/features/email/mailActions';
 import { flagsAfter, type MailAction } from '@/features/email/mailFlags';
+import { showNotice } from '@/lib/notice';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
@@ -121,7 +121,7 @@ export function useMailMessages(folderId: string) {
           : [...previous, message].sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at)),
       );
     }
-    Alert.alert('Actie mislukt', 'Het bericht is teruggezet. Probeer het opnieuw.');
+    showNotice({ title: 'Actie mislukt', body: 'Het bericht is teruggezet. Probeer het opnieuw.' });
   }, []);
 
   return { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform, refresh: load };
