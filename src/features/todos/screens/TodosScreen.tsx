@@ -14,7 +14,7 @@ import { useCalendarEvents } from '@/features/calendar/hooks/useCalendarEvents';
 import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { SuggestionRow } from '@/features/todos/components/SuggestionRow';
 import { TodoRow } from '@/features/todos/components/TodoRow';
-import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
+import { type TodoList, useTodoLists } from '@/features/todos/hooks/useTodoLists';
 import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
 import { type TodoSuggestion, useTodoSuggestions } from '@/features/todos/hooks/useTodoSuggestions';
 import { useTodos } from '@/features/todos/hooks/useTodos';
@@ -149,14 +149,11 @@ export function TodosScreen() {
     () => new Map(listState.lists.map((list) => [list.id, list.name])),
     [listState.lists],
   );
-  // Favourites lead the filter's list.
-  const pickerLists = useMemo(
-    () => [
-      ...listState.lists.filter((list) => list.is_favorite),
-      ...listState.lists.filter((list) => !list.is_favorite),
-    ],
-    [listState.lists],
-  );
+  // The filter lists Algemeen first, then the favourites, then the rest.
+  const pickerLists = useMemo(() => {
+    const rank = (list: TodoList) => (list.name === LIST_GENERAL ? 0 : list.is_favorite ? 1 : 2);
+    return [...listState.lists].sort((a, b) => rank(a) - rank(b));
+  }, [listState.lists]);
   const showListNames = listFilter === null && listState.lists.length > 1;
   // On "Alle lijsten", quick-add files under Algemeen.
   const quickAddList =
@@ -201,13 +198,15 @@ export function TodosScreen() {
   }
 
   function renderRow(todo: Todo, isLast: boolean) {
+    // Algemeen is the default home, so only other lists are named.
+    const listName = showListNames ? (listNames.get(todo.list_id) ?? null) : null;
     return (
       <TodoRow
         key={todo.id}
         todo={todo}
         isLast={isLast}
         today={today}
-        listName={showListNames ? (listNames.get(todo.list_id) ?? null) : null}
+        listName={listName === LIST_GENERAL ? null : listName}
         onToggle={todoState.setDone}
         onOpen={openTodo}
       />
