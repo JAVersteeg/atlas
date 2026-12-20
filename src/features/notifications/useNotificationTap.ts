@@ -23,6 +23,8 @@ export function useNotificationTap(navigationReady: boolean) {
       navigationRef.navigate('TodoEdit', { todoId: target.todoId });
     } else if (target?.screen === 'Mailbox') {
       navigationRef.navigate('Tabs', { screen: 'E-mail' });
+    } else if (target?.screen === 'Habits') {
+      navigationRef.navigate('Tabs', { screen: 'Gewoontes' });
     }
   }, [navigationReady, response]);
 }

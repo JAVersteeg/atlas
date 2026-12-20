@@ -18,6 +18,10 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ tab: 'mail' })).toEqual({ screen: 'Mailbox' });
   });
 
+  it('opens the habits tab for a habit reminder', () => {
+    expect(notificationTarget({ tab: 'habits' })).toEqual({ screen: 'Habits' });
+  });
+
   it('goes nowhere for other or malformed data', () => {
     expect(notificationTarget({})).toBeNull();
     expect(notificationTarget({ messageId: 5 })).toBeNull();
