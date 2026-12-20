@@ -47,14 +47,9 @@ Scope: lists/projects, due dates, reminders (push), one-time Notion import. No r
 
 `pnpm check` passes, the migration rebuilds from scratch, a reminder arrives on the phone, and the import has run against your real export.
 
-## Phase 2: Email (outline; detailed plan after phase 1)
+## Phase 2: Email
 
-1. **Spike (go/no-go):** Deno IMAP client against Vimexx (connect, list folders, fetch UIDs and a body, set `\Flagged`). If it fails, use a Node worker in Docker instead.
-2. **Schema:** `mail_folders` (cursor: `uidvalidity`, `last_uid`), `mail_messages` (full body, headers, thread key, class, importance), `mail_rules`, `todo_suggestions` (with source message and thread).
-3. **Sync:** `pg_cron` runs `sync-mail`: a resumable, newest-first backfill (imported mail is never classified), then incremental polling.
-4. **Classify:** bulk/newsletter detection and keyword rules first, then Haiku 5.5 on headers and the first 2–4k characters, with a JSON schema and no tools. A daily call cap and a cost estimate before any paid run.
-5. **Outputs:** auto-flag important mail (`\Flagged`), batched push through `_shared/push.ts`, suggestions list (accept or dismiss, one todo per thread), "always ignore" and VIP rules learned from taps, a push if sync fails for 24 hours.
-6. **Viewer:** folder list, message list, sanitized HTML in a WebView with remote images off, tap actions for move and mark read.
+Moved to `mail.md`, which holds the current implementation and the todo list.
 
 ## Status (2026-11-28)
 
@@ -66,12 +61,6 @@ Still to do before reminders arrive on the phone:
 - Android push needs FCM v1: a Firebase project, `google-services.json` referenced from `app.json` (`android.googleServicesFile`, gitignored), and the FCM service-account key uploaded to Expo.
 - Deploy `supabase/functions/send-reminders` (and `_shared/push.ts`) to the Windows mini-PC's Edge Runtime, with `verify_jwt = false`. `pg_cron` calls `http://kong:8000/functions/v1/send-reminders` every minute.
 - Notion import (step 6): needs a sample export.
-
-## Email status (2026-12-13)
-
-Built: spike, schema, sync, viewer and mail actions (steps 1, 2, 3 and 6), and the rule-based part of 4 and 5. New Postvak IN mail gets a `class` (bulk, automated or personal, from its headers). Unread personal mail from a VIP sender (`mail_vips`, set from the message menu) is flagged `\Flagged` on the server, pushed in one batch, and suggested as a todo (`todo_suggestions`, one per thread, shown on the Todo's tab). A push goes out when no folder has synced for 24 hours. Tapping a push opens the mail or todo. Pulling down the mail list runs a quick `sync-mail` (new mail only); a lock in `mail_sync_state` keeps it from overlapping the cron run.
-
-Left out on purpose: the Haiku classifier (VIP-only importance needs none), keyword and "always ignore" rules, and learning VIPs from taps. Deployed to the mini-PC on 2026-12-13, see `mini_pc_deploy.md`.
 
 ## Open before starting
 
