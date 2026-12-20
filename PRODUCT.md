@@ -47,7 +47,7 @@ Primary device: the owner's Android phone (OnePlus LE2113). iOS builds also exis
 
 ## Evidence on Hand
 
-- Habit history: `Loop Habits CSV 2026-11-26/` (30 habits, yes/no and numeric).
+- Habit history: `assets/exports/Loop Habits CSV 2026-12-20/` (30 habits, yes/no and numeric).
 - Gym history: `FitNotes_Export.csv` (2018-12 to 2026-11).
 - Both are personal health data and gitignored because the repository is public. Never commit them or fixtures with real values.
 - No Garmin data in the app yet; nothing about the owner's metrics may be invented as if real.
