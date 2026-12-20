@@ -1,6 +1,6 @@
 import { EyeOff, Mail } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator, Alert, Pressable } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
@@ -11,6 +11,7 @@ import { MailList } from '@/features/email/components/MailList';
 import { useMailFolders } from '@/features/email/hooks/useMailFolders';
 import { syncMailNow } from '@/features/email/mailActions';
 import { folderLabel } from '@/features/email/mailFormat';
+import { syncSummary } from '@/features/email/mailSyncStatus';
 import { palette } from '@/theme/palette';
 
 type Dialog = 'pick' | 'manage' | null;
@@ -29,6 +30,14 @@ export function EmailScreen() {
   }, [refreshUnread]);
   // A folder stays open after it is hidden, until you switch away; Postvak IN never hides.
   const folder = folders.find((f) => f.id === selectedId) ?? folders.find((f) => !f.hidden);
+  const summary = syncSummary(folders);
+  const failed = folders.filter((f) => f.last_error);
+  const hasErrors = failed.length > 0;
+  const showSyncErrors = () =>
+    Alert.alert(
+      'Synchronisatie mislukt',
+      failed.map((f) => `${folderLabel(f.path)}: ${f.last_error}`).join('\n\n'),
+    );
 
   return (
     <Screen
@@ -44,6 +53,16 @@ export function EmailScreen() {
       }
     >
       {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
+      {summary ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={showSyncErrors}
+          disabled={!hasErrors}
+          className="active:opacity-70"
+        >
+          <Caption className={hasErrors ? 'text-danger-softFg' : undefined}>{summary}</Caption>
+        </Pressable>
+      ) : null}
       {isLoading ? (
         <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
       ) : folder === undefined ? (

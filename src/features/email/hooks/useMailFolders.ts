@@ -7,7 +7,7 @@ import type { Database } from '@/types/database';
 
 export type MailFolder = Pick<
   Database['public']['Tables']['mail_folders']['Row'],
-  'id' | 'path' | 'hidden'
+  'id' | 'path' | 'hidden' | 'backfill_before_uid' | 'last_error'
 > & {
   /** How deep it sits: 0 at the top, 1 for a subfolder of Postvak IN. */
   depth: number;
@@ -37,7 +37,7 @@ export function useMailFolders() {
       void refreshUnread();
       void supabase
         .from('mail_folders')
-        .select('id, path, hidden')
+        .select('id, path, hidden, backfill_before_uid, last_error')
         .eq('sync_enabled', true)
         .then(({ data, error: loadError }) => {
           if (cancelled) return;

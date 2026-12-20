@@ -1,4 +1,4 @@
-import { Check, type LucideIcon } from 'lucide-react-native';
+import { AlertTriangle, Check, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Dialog } from '@/components/Dialog';
@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { Caption, SectionTitle } from '@/components/Typography';
 import type { MailFolder } from '@/features/email/hooks/useMailFolders';
 import { folderLabel } from '@/features/email/mailFormat';
+import { folderSyncState } from '@/features/email/mailSyncStatus';
 import { palette } from '@/theme/palette';
 
 /** How far a subfolder is indented per level, in dp. */
@@ -60,11 +61,18 @@ export function FolderPickerDialog({
             >
               {folderLabel(folder.path)}
             </Text>
-            {folder.id === selectedId ? (
-              <Check size={20} color={palette.accent.DEFAULT} strokeWidth={2.5} />
-            ) : unread?.[folder.id] ? (
-              <Text className="font-semibold text-accent-softFg">{unread[folder.id]}</Text>
-            ) : null}
+            <View className="flex-row items-center gap-3">
+              {folderSyncState(folder) === 'error' ? (
+                <AlertTriangle size={18} color={palette.danger.softFg} strokeWidth={2} />
+              ) : folderSyncState(folder) === 'backfilling' ? (
+                <Caption>laden…</Caption>
+              ) : null}
+              {folder.id === selectedId ? (
+                <Check size={20} color={palette.accent.DEFAULT} strokeWidth={2.5} />
+              ) : unread?.[folder.id] ? (
+                <Text className="font-semibold text-accent-softFg">{unread[folder.id]}</Text>
+              ) : null}
+            </View>
           </Pressable>
         ))}
         {extra ? (
