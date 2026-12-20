@@ -1,6 +1,6 @@
 import { addDays, addMonths, format } from 'date-fns';
 import { nl } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { CalendarX, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -19,7 +19,7 @@ interface DatePickerDialogProps {
   value: string | null;
   today: string;
   onSelect: (day: string) => void;
-  /** Adds quick choices (and "Geen" when `onClear` is given) above the calendar. */
+  /** Adds quick choices above the calendar, and a remove icon when `onClear` is given and a day is set. */
   quick?: boolean;
   onClear?: () => void;
   onClose: () => void;
@@ -63,15 +63,27 @@ export function DatePickerDialog({
   return (
     <Dialog onClose={onClose}>
       {quick ? (
-        <View className="flex-row flex-wrap gap-2">
-          {onClear ? <Chip label="Geen" selected={value === null} onPress={onClear} /> : null}
-          <Chip label="Vandaag" selected={value === today} onPress={() => onSelect(today)} />
-          <Chip label="Morgen" selected={value === tomorrow} onPress={() => onSelect(tomorrow)} />
-          <Chip
-            label="Over een week"
-            selected={value === inAWeek}
-            onPress={() => onSelect(inAWeek)}
-          />
+        <View className="flex-row items-start gap-2">
+          <View className="flex-1 flex-row flex-wrap gap-2">
+            <Chip label="Vandaag" selected={value === today} onPress={() => onSelect(today)} />
+            <Chip label="Morgen" selected={value === tomorrow} onPress={() => onSelect(tomorrow)} />
+            <Chip
+              label="Over een week"
+              selected={value === inAWeek}
+              onPress={() => onSelect(inAWeek)}
+            />
+          </View>
+          {onClear && value !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Datum weghalen"
+              onPress={onClear}
+              hitSlop={6}
+              className="h-9 w-9 items-center justify-center rounded border border-line bg-surface-muted active:bg-line"
+            >
+              <CalendarX size={18} color={palette.ink.muted} strokeWidth={2} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       <View className="flex-row items-center justify-between">
