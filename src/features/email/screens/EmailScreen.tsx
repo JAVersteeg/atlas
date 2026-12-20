@@ -1,5 +1,5 @@
 import { EyeOff, Mail } from 'lucide-react-native';
-import { useCallback, useRef, useState } from 'react';
+import { startTransition, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -81,8 +81,9 @@ export function EmailScreen() {
           selectedId={folder?.id}
           unread={unread}
           onSelect={(picked) => {
-            setSelectedId(picked.id);
             setDialog(null);
+            // Close the menu first; the new folder's list renders after.
+            startTransition(() => setSelectedId(picked.id));
           }}
           onClose={() => setDialog(null)}
           extra={{ label: 'Mappen verbergen…', icon: EyeOff, onPress: () => setDialog('manage') }}

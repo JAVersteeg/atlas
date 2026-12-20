@@ -26,12 +26,13 @@ export const MailRow = memo(function MailRow({
   isLast = false,
 }: MailRowProps) {
   const unread = isUnread(message.flags);
+  const flagged = message.flags.includes(FLAGGED);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => onOpen(message.id)}
       onLongPress={() => onLongPress(message)}
-      className={`gap-0.5 px-4 py-3 active:bg-surface-muted ${isLast ? '' : 'border-b border-line'}`}
+      className={`gap-0.5 px-4 py-3 ${flagged ? 'bg-accent-soft active:bg-accent-softLine' : 'active:bg-surface-muted'} ${isLast ? '' : 'border-b border-line'}`}
     >
       <View className="flex-row items-center gap-2">
         {unread ? (
@@ -43,15 +44,13 @@ export const MailRow = memo(function MailRow({
         >
           {senderLabel(message.from_name, message.from_address)}
         </Text>
-        {message.flags.includes(FLAGGED) ? (
-          <Flag size={14} color={palette.accent.DEFAULT} strokeWidth={2} />
-        ) : null}
+        {flagged ? <Flag size={14} color={palette.accent.DEFAULT} strokeWidth={2} /> : null}
         {message.has_attachments ? (
           <Paperclip size={14} color={palette.ink.subtle} strokeWidth={2} />
         ) : null}
         <Caption className="text-xs">{mailDate(message.sent_at, today)}</Caption>
       </View>
-      <Text className={`text-sm ${unread ? 'font-semibold' : ''}`} numberOfLines={1}>
+      <Text className={`text-sm ${unread ? 'font-semibold' : 'text-ink-muted'}`} numberOfLines={1}>
         {message.subject || '(geen onderwerp)'}
       </Text>
       {message.snippet ? (
