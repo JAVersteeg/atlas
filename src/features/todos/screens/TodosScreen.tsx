@@ -1,15 +1,17 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCheck, ChevronLeft, ChevronRight, Folder, ListTodo, Plus } from 'lucide-react-native';
+import { CheckCheck, Folder, ListFilter, ListTodo, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/Chip';
 import { DropdownMenu } from '@/components/DropdownMenu';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { SectionBand } from '@/components/SectionBand';
+import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
+import { useCalendarEvents } from '@/features/calendar/hooks/useCalendarEvents';
+import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { SuggestionRow } from '@/features/todos/components/SuggestionRow';
 import { TodoRow } from '@/features/todos/components/TodoRow';
 import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
@@ -24,8 +26,10 @@ import {
   type Todo,
   type TodoContext,
 } from '@/features/todos/todoForm';
-import { LIST_SOMEDAY } from '@/features/todos/notionImport';
+import { LIST_GENERAL, LIST_SOMEDAY } from '@/features/todos/notionImport';
 import { groupTodos } from '@/features/todos/todoGroups';
+import { autoTodoContext } from '@/features/todos/workContext';
+import { useNow } from '@/hooks/useNow';
 import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
@@ -49,7 +53,39 @@ function HeaderButton({ label, onPress, children }: HeaderButtonProps) {
   );
 }
 
-/** Open todos grouped by due day, with a quick-add field and a filter per list. */
+interface ContextToggleProps {
+  value: TodoContext;
+  onChange: (context: TodoContext) => void;
+}
+
+/** Privé | Werk in the header: which todos the screen shows. */
+function ContextToggle({ value, onChange }: ContextToggleProps) {
+  return (
+    <View className="mr-1 h-11 flex-row items-center">
+      <View className="flex-row rounded border border-line">
+        {(['private', 'work'] as const).map((context) => {
+          const selected = value === context;
+          return (
+            <Pressable
+              key={context}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => onChange(context)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              className={`h-8 justify-center px-3 ${selected ? 'bg-accent-soft' : ''}`}
+            >
+              <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
+                {TODO_CONTEXT_LABELS[context]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Open todos grouped by due day, with a quick-add field and a list filter beside it. */
 export function TodosScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const today = useToday();
@@ -59,21 +95,19 @@ export function TodosScreen() {
   const { reload: reloadTodos } = todoState;
   const { reload: reloadLists } = listState;
   const { reload: reloadSuggestions } = suggestionState;
-  const {
-    allIsFavorite,
-    lastListId: listFilter,
-    reload: reloadSettings,
-    selectList,
-  } = useTodoSettings();
-  const setListFilter = useCallback(
-    (listId: string | null) => void selectList(listId),
-    [selectList],
+  const { lastListId: listFilter, reload: reloadSettings, selectList } = useTodoSettings();
+  const now = useNow();
+  const { events } = useCalendarEvents(today, 1);
+  const autoContext = autoTodoContext(events, now);
+  // A tap on the toggle overrides the agenda until work next starts or ends.
+  const [override, setOverride] = useState<{ context: TodoContext; auto: TodoContext } | null>(
+    null,
   );
+  const contextFilter = override && override.auto === autoContext ? override.context : autoContext;
   const [draft, setDraft] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
-  const [contextFilter, setContextFilter] = useState<TodoContext | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const [showOtherLists, setShowOtherLists] = useState(false);
+  const [pickingList, setPickingList] = useState(false);
   // Sections that fold away; the far-off "later" starts folded.
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(['later']));
 
@@ -92,7 +126,7 @@ export function TodosScreen() {
       todoState.todos.filter(
         (todo) =>
           (listFilter === null || todo.list_id === listFilter) &&
-          (contextFilter === null || todoContext(todo) === contextFilter),
+          todoContext(todo) === contextFilter,
       ),
     [todoState.todos, listFilter, contextFilter],
   );
@@ -115,14 +149,31 @@ export function TodosScreen() {
     () => new Map(listState.lists.map((list) => [list.id, list.name])),
     [listState.lists],
   );
-  // The picker shows the favourites; the rest sit behind an arrow, and "Alles" joins the front of the
-  // row when it is opened. A picked list always shows.
-  const favoriteLists = listState.lists.filter(
-    (list) => list.is_favorite || list.id === listFilter,
+  // Favourites lead the filter's list.
+  const pickerLists = useMemo(
+    () => [
+      ...listState.lists.filter((list) => list.is_favorite),
+      ...listState.lists.filter((list) => !list.is_favorite),
+    ],
+    [listState.lists],
   );
-  const otherLists = listState.lists.filter((list) => !favoriteLists.includes(list));
   const showListNames = listFilter === null && listState.lists.length > 1;
-  const quickAddList = listFilter ?? listState.lists[0]?.id ?? null;
+  // On "Alle lijsten", quick-add files under Algemeen.
+  const quickAddList =
+    listFilter ??
+    listState.lists.find((list) => list.name === LIST_GENERAL)?.id ??
+    listState.lists[0]?.id ??
+    null;
+  const quickAddListName = quickAddList ? listNames.get(quickAddList) : undefined;
+
+  function changeContext(context: TodoContext) {
+    setOverride(context === autoContext ? null : { context, auto: autoContext });
+  }
+
+  function pickList(listId: string | null) {
+    setPickingList(false);
+    void selectList(listId);
+  }
 
   const openTodo = useCallback(
     (todoId: string) => navigation.navigate('TodoEdit', { todoId }),
@@ -132,7 +183,7 @@ export function TodosScreen() {
   async function quickAdd() {
     const result = buildPayload({
       ...emptyForm(quickAddList),
-      context: contextFilter ?? 'private',
+      context: contextFilter,
       title: draft,
     });
     if (!result.ok) {
@@ -199,6 +250,7 @@ export function TodosScreen() {
       title="Todo's"
       actions={
         <>
+          <ContextToggle value={contextFilter} onChange={changeContext} />
           <HeaderButton
             label="Todo toevoegen"
             onPress={() => navigation.navigate('TodoEdit', { listId: listFilter ?? undefined })}
@@ -222,77 +274,37 @@ export function TodosScreen() {
         </>
       }
     >
-      <TextInput
-        accessibilityLabel="Snel een todo toevoegen"
-        className="h-11 rounded border border-line bg-surface-muted px-3 font-sans text-base text-ink"
-        placeholder="Nieuwe todo…"
-        placeholderTextColor={palette.ink.subtle}
-        value={draft}
-        onChangeText={setDraft}
-        onSubmitEditing={quickAdd}
-        returnKeyType="done"
-        blurOnSubmit={false}
-      />
-      <View className="flex-row flex-wrap gap-2">
-        <Chip
-          label="Alles"
-          selected={contextFilter === null}
-          onPress={() => setContextFilter(null)}
+      <View className="h-11 flex-row items-center rounded border border-line bg-surface-muted">
+        <TextInput
+          accessibilityLabel="Snel een todo toevoegen"
+          className="h-11 flex-1 px-3 font-sans text-base text-ink"
+          placeholder={quickAddListName ? `Nieuwe todo in ${quickAddListName}…` : 'Nieuwe todo…'}
+          placeholderTextColor={palette.ink.subtle}
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={quickAdd}
+          returnKeyType="done"
+          blurOnSubmit={false}
         />
-        {(['private', 'work'] as const).map((context) => (
-          <Chip
-            key={context}
-            label={TODO_CONTEXT_LABELS[context]}
-            selected={contextFilter === context}
-            onPress={() => setContextFilter(context)}
-          />
-        ))}
+        {listState.lists.length > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Lijst kiezen, nu ${listFilter === null ? 'alle lijsten' : (listNames.get(listFilter) ?? '')}`}
+            onPress={() => setPickingList(true)}
+            className="h-11 w-11 items-center justify-center"
+          >
+            <ListFilter size={20} color={palette.ink.subtle} strokeWidth={2.25} />
+          </Pressable>
+        ) : null}
       </View>
-      {listState.lists.length > 1 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {allIsFavorite || showOtherLists ? (
-            <Chip
-              label="Alles"
-              selected={listFilter === null}
-              onPress={() => setListFilter(null)}
-            />
-          ) : null}
-          {favoriteLists.map((list) => (
-            <Chip
-              key={list.id}
-              label={list.name}
-              selected={listFilter === list.id}
-              onPress={() => setListFilter(list.id)}
-            />
-          ))}
-          {otherLists.length > 0 || !allIsFavorite ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                showOtherLists ? 'Andere lijsten verbergen' : 'Andere lijsten tonen'
-              }
-              accessibilityState={{ expanded: showOtherLists }}
-              onPress={() => setShowOtherLists((previous) => !previous)}
-              className="h-9 w-9 items-center justify-center"
-            >
-              {showOtherLists ? (
-                <ChevronLeft size={18} color={palette.ink.subtle} strokeWidth={2.5} />
-              ) : (
-                <ChevronRight size={18} color={palette.ink.subtle} strokeWidth={2.5} />
-              )}
-            </Pressable>
-          ) : null}
-          {showOtherLists
-            ? otherLists.map((list) => (
-                <Chip
-                  key={list.id}
-                  label={list.name}
-                  selected={false}
-                  onPress={() => setListFilter(list.id)}
-                />
-              ))
-            : null}
-        </View>
+      {pickingList ? (
+        <ListPickerDialog
+          lists={pickerLists}
+          value={listFilter}
+          onSelect={pickList}
+          onSelectAll={() => pickList(null)}
+          onClose={() => setPickingList(false)}
+        />
       ) : null}
       {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
       {suggestionState.suggestions.length > 0 ? (
