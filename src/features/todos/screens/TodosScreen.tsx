@@ -34,6 +34,12 @@ import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
+// Overdue reads red, today gold; the other groups keep the band's default.
+const TITLE_COLOURS: Partial<Record<string, string>> = {
+  overdue: 'text-danger',
+  today: 'text-accent',
+};
+
 interface HeaderButtonProps {
   label: string;
   onPress: () => void;
@@ -61,26 +67,26 @@ interface ContextToggleProps {
 /** Privé | Werk in the header: which todos the screen shows. */
 function ContextToggle({ value, onChange }: ContextToggleProps) {
   return (
-    <View className="mr-1 h-11 flex-row items-center">
-      <View className="flex-row rounded border border-line">
-        {(['private', 'work'] as const).map((context) => {
-          const selected = value === context;
-          return (
-            <Pressable
-              key={context}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => onChange(context)}
-              hitSlop={{ top: 6, bottom: 6 }}
-              className={`h-8 justify-center px-3 ${selected ? 'bg-accent-soft' : ''}`}
-            >
-              <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
-                {TODO_CONTEXT_LABELS[context]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    // Each half draws its own border, so the fill lines up with it to the pixel.
+    <View className="flex-row">
+      {(['private', 'work'] as const).map((context, index) => {
+        const selected = value === context;
+        const edge = index === 0 ? 'rounded-l border-r-0' : 'rounded-r border-l-0';
+        return (
+          <Pressable
+            key={context}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(context)}
+            hitSlop={{ top: 6, bottom: 6 }}
+            className={`h-8 justify-center border border-line px-3 ${edge} ${selected ? 'bg-accent-soft' : ''}`}
+          >
+            <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
+              {TODO_CONTEXT_LABELS[context]}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -232,6 +238,7 @@ export function TodosScreen() {
         <SectionBand
           title={title}
           className="-mx-4 px-4"
+          titleClassName={TITLE_COLOURS[key] ?? 'text-ink-subtle'}
           onToggle={foldable ? () => toggleFolded(key) : undefined}
           open={open}
           count={foldable ? todos.length : undefined}
@@ -247,9 +254,9 @@ export function TodosScreen() {
   return (
     <Screen
       title="Todo's"
+      headerCenter={<ContextToggle value={contextFilter} onChange={changeContext} />}
       actions={
         <>
-          <ContextToggle value={contextFilter} onChange={changeContext} />
           <HeaderButton
             label="Todo toevoegen"
             onPress={() => navigation.navigate('TodoEdit', { listId: listFilter ?? undefined })}

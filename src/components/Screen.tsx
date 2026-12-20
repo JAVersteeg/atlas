@@ -13,6 +13,8 @@ interface ScreenProps {
   actions?: React.ReactNode;
   /** Makes the title a button with a chevron. */
   onTitlePress?: () => void;
+  /** Centred in the header, e.g. a small switch. */
+  headerCenter?: React.ReactNode;
   /** Pinned under the scrolling content, e.g. a save button. */
   footer?: React.ReactNode;
   /** Pulling the content down calls this; the spinner shows until it resolves. */
@@ -26,6 +28,7 @@ export function Screen({
   onBack,
   actions,
   onTitlePress,
+  headerCenter,
   footer,
   onRefresh,
   children,
@@ -44,7 +47,13 @@ export function Screen({
 
   return (
     <View className="flex-1 bg-surface">
-      <ScreenHeader title={title} onBack={onBack} actions={actions} onTitlePress={onTitlePress} />
+      <ScreenHeader
+        title={title}
+        onBack={onBack}
+        actions={actions}
+        onTitlePress={onTitlePress}
+        center={headerCenter}
+      />
       <ScrollView
         contentContainerClassName="gap-4 px-4 pb-8 pt-2"
         keyboardShouldPersistTaps="handled"

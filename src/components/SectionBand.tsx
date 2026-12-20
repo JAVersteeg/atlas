@@ -8,6 +8,8 @@ interface SectionBandProps {
   title: string;
   /** Horizontal inset, so the title lines up with the rows below it. */
   className?: string;
+  /** The title's colour class. */
+  titleClassName?: string;
   /** Makes the band a button that folds the rows below it; `open` says whether they show. */
   onToggle?: () => void;
   open?: boolean;
@@ -19,6 +21,7 @@ interface SectionBandProps {
 export function SectionBand({
   title,
   className = 'px-4',
+  titleClassName = 'text-ink-subtle',
   onToggle,
   open = true,
   count,
@@ -28,7 +31,7 @@ export function SectionBand({
   const content = (
     <>
       {onToggle ? <Icon size={14} color={palette.ink.subtle} strokeWidth={2.5} /> : null}
-      <Text className="font-display text-xs font-semibold text-ink-subtle" numberOfLines={1}>
+      <Text className={`font-display text-xs font-semibold ${titleClassName}`} numberOfLines={1}>
         {label}
       </Text>
     </>
