@@ -16,7 +16,14 @@ import { useTodoLists } from '@/features/todos/hooks/useTodoLists';
 import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
 import { type TodoSuggestion, useTodoSuggestions } from '@/features/todos/hooks/useTodoSuggestions';
 import { useTodos } from '@/features/todos/hooks/useTodos';
-import { buildPayload, emptyForm, type Todo } from '@/features/todos/todoForm';
+import {
+  buildPayload,
+  emptyForm,
+  TODO_CONTEXT_LABELS,
+  todoContext,
+  type Todo,
+  type TodoContext,
+} from '@/features/todos/todoForm';
 import { LIST_SOMEDAY } from '@/features/todos/notionImport';
 import { groupTodos } from '@/features/todos/todoGroups';
 import { useToday } from '@/hooks/useToday';
@@ -64,6 +71,7 @@ export function TodosScreen() {
   );
   const [draft, setDraft] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  const [contextFilter, setContextFilter] = useState<TodoContext | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [showOtherLists, setShowOtherLists] = useState(false);
   // Sections that fold away; the far-off "later" starts folded.
@@ -80,8 +88,13 @@ export function TodosScreen() {
   );
 
   const visible = useMemo(
-    () => todoState.todos.filter((todo) => listFilter === null || todo.list_id === listFilter),
-    [todoState.todos, listFilter],
+    () =>
+      todoState.todos.filter(
+        (todo) =>
+          (listFilter === null || todo.list_id === listFilter) &&
+          (contextFilter === null || todoContext(todo) === contextFilter),
+      ),
+    [todoState.todos, listFilter, contextFilter],
   );
   const groups = useMemo(
     () =>
@@ -117,7 +130,11 @@ export function TodosScreen() {
   );
 
   async function quickAdd() {
-    const result = buildPayload({ ...emptyForm(quickAddList), title: draft });
+    const result = buildPayload({
+      ...emptyForm(quickAddList),
+      context: contextFilter ?? 'private',
+      title: draft,
+    });
     if (!result.ok) {
       if (draft.trim()) setAddError(result.error);
       return;
@@ -216,6 +233,21 @@ export function TodosScreen() {
         returnKeyType="done"
         blurOnSubmit={false}
       />
+      <View className="flex-row flex-wrap gap-2">
+        <Chip
+          label="Alles"
+          selected={contextFilter === null}
+          onPress={() => setContextFilter(null)}
+        />
+        {(['private', 'work'] as const).map((context) => (
+          <Chip
+            key={context}
+            label={TODO_CONTEXT_LABELS[context]}
+            selected={contextFilter === context}
+            onPress={() => setContextFilter(context)}
+          />
+        ))}
+      </View>
       {listState.lists.length > 1 ? (
         <View className="flex-row flex-wrap gap-2">
           {allIsFavorite || showOtherLists ? (
