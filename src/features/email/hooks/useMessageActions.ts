@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
 
 import type { MailMessage } from '@/features/email/hooks/useMailMessage';
 import { hiddenMessageIds, runMailAction } from '@/features/email/mailActions';
 import { flagsAfter, type MailAction } from '@/features/email/mailFlags';
 import { FLAGGED, isUnread } from '@/features/email/mailFormat';
+import { showNotice } from '@/lib/notice';
 
 interface UseMessageActionsOptions {
   message: MailMessage | null;
@@ -50,9 +50,12 @@ export function useMessageActions({ message, setFlags, onLeave }: UseMessageActi
         if (ok) return;
         if (after) {
           setFlags(flags);
-          Alert.alert('Actie mislukt', 'Probeer het opnieuw.');
+          showNotice({ title: 'Actie mislukt', body: 'Probeer het opnieuw.' });
         } else {
-          Alert.alert('Actie mislukt', 'Het bericht staat nog in de map. Probeer het opnieuw.');
+          showNotice({
+            title: 'Actie mislukt',
+            body: 'Het bericht staat nog in de map. Probeer het opnieuw.',
+          });
         }
       });
     },

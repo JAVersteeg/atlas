@@ -47,14 +47,9 @@ Scope: lists/projects, due dates, reminders (push), one-time Notion import. No r
 
 `pnpm check` passes, the migration rebuilds from scratch, a reminder arrives on the phone, and the import has run against your real export.
 
-## Phase 2: Email (outline; detailed plan after phase 1)
+## Phase 2: Email
 
-1. **Spike (go/no-go):** Deno IMAP client against Vimexx (connect, list folders, fetch UIDs and a body, set `\Flagged`). If it fails, use a Node worker in Docker instead.
-2. **Schema:** `mail_folders` (cursor: `uidvalidity`, `last_uid`), `mail_messages` (full body, headers, thread key, class, importance), `mail_rules`, `todo_suggestions` (with source message and thread).
-3. **Sync:** `pg_cron` runs `sync-mail`: a resumable, newest-first backfill (imported mail is never classified), then incremental polling.
-4. **Classify:** bulk/newsletter detection and keyword rules first, then Haiku 5.5 on headers and the first 2–4k characters, with a JSON schema and no tools. A daily call cap and a cost estimate before any paid run.
-5. **Outputs:** auto-flag important mail (`\Flagged`), batched push through `_shared/push.ts`, suggestions list (accept or dismiss, one todo per thread), "always ignore" and VIP rules learned from taps, a push if sync fails for 24 hours.
-6. **Viewer:** folder list, message list, sanitized HTML in a WebView with remote images off, tap actions for move and mark read.
+Moved to `mail.md`, which holds the current implementation and the todo list.
 
 ## Status (2026-11-28)
 

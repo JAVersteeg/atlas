@@ -1,22 +1,29 @@
+import { type NavigationAction, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/Chip';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Caption, SmallHeader } from '@/components/Typography';
-import { DayField } from '@/features/todos/components/DayField';
-import { TimeField } from '@/features/todos/components/TimeField';
+import { Caption } from '@/components/Typography';
+import { DatePickerDialog } from '@/features/todos/components/DatePickerDialog';
+import { NotesField } from '@/features/todos/components/NotesField';
+import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
+import { ReminderDialog } from '@/features/todos/components/ReminderDialog';
+import { SettingRow } from '@/features/todos/components/SettingRow';
+import { UnsavedDialog } from '@/features/todos/components/UnsavedDialog';
+import { dueLabel } from '@/features/todos/dueLabel';
 import { useTodoEditor } from '@/features/todos/hooks/useTodoEditor';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
 import {
   buildPayload,
-  DEFAULT_REMINDER_TIME,
   emptyForm,
   formFromTodo,
-  type ReminderMode,
+  reminderSummary,
+  TODO_CONTEXT_LABELS,
+  type TodoContext,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
 import { useToday } from '@/hooks/useToday';
@@ -25,9 +32,43 @@ import { palette } from '@/theme/palette';
 
 type TodoEditScreenProps = NativeStackScreenProps<RootStackParamList, 'TodoEdit'>;
 
-const INPUT_CLASS = 'rounded border border-line bg-surface-muted px-3 font-sans text-base text-ink';
+interface ContextRowProps {
+  value: TodoContext;
+  onChange: (value: TodoContext) => void;
+}
+
+/** Work or private, two buttons on one hairline row. */
+function ContextRow({ value, onChange }: ContextRowProps) {
+  return (
+    <View className="min-h-12 flex-row items-center gap-2.5 border-t border-line py-2.5">
+      <Text className="w-28 font-engraved text-sm font-normal text-ink-muted">Soort</Text>
+      <View className="flex-1 flex-row gap-2">
+        {(['private', 'work'] as const).map((option) => (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityState={{ selected: value === option }}
+            onPress={() => onChange(option)}
+            className={`border px-3 py-1.5 ${
+              value === option ? 'border-accent bg-surface-muted' : 'border-line'
+            }`}
+          >
+            <Text
+              className={`font-geo text-base font-normal ${
+                value === option ? 'text-ink' : 'text-ink-subtle'
+              }`}
+            >
+              {TODO_CONTEXT_LABELS[option]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 interface TodoFormProps {
+  navigation: TodoEditScreenProps['navigation'];
   initial: TodoFormValues;
   lists: TodoList[];
   today: string;
@@ -35,11 +76,14 @@ interface TodoFormProps {
   onBack: () => void;
   /** An error from loading or saving, shown above the save button. */
   loadError: string | null;
+  /** Resolves to an error, or null once saved; the form then goes back. */
   onSave: (values: TodoFormValues) => Promise<string | null>;
-  onDelete: () => void;
+  /** Resolves to true once the todo is gone. */
+  onDelete: () => Promise<boolean>;
 }
 
 function TodoForm({
+  navigation,
   initial,
   lists,
   today,
@@ -49,20 +93,37 @@ function TodoForm({
   onSave,
   onDelete,
 }: TodoFormProps) {
+  const [initialValues] = useState(initial);
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  // Saved or deleted: the screen may close without asking.
+  const [done, setDone] = useState(false);
+  const [picker, setPicker] = useState<'list' | 'date' | 'reminder' | null>(null);
   const set = (changes: Partial<TodoFormValues>) =>
     setValues((previous) => ({ ...previous, ...changes }));
+  const dirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
   async function save() {
-    setError(await onSave(values));
+    const saveError = await onSave(values);
+    setError(saveError);
+    if (saveError === null) setDone(true);
   }
 
-  const reminderChoices: { mode: ReminderMode; label: string }[] = [
-    { mode: 'auto', label: `Op de dag zelf (${DEFAULT_REMINDER_TIME})` },
-    { mode: 'off', label: 'Geen' },
-    { mode: 'custom', label: 'Eigen tijdstip' },
-  ];
+  // Leave only after the render that lifts the unsaved-changes guard.
+  useEffect(() => {
+    if (done) onBack();
+  }, [done, onBack]);
+
+  // The blocked back action, replayed when the changes are discarded.
+  const [leaving, setLeaving] = useState<NavigationAction | null>(null);
+  usePreventRemove(dirty && !done, ({ data }) => setLeaving(data.action));
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  async function remove() {
+    setConfirmingDelete(false);
+    if (await onDelete()) setDone(true);
+    else setError('Verwijderen mislukt. Probeer het opnieuw.');
+  }
 
   return (
     <Screen
@@ -73,7 +134,7 @@ function TodoForm({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Verwijderen"
-            onPress={onDelete}
+            onPress={() => setConfirmingDelete(true)}
             className="h-11 w-11 items-center justify-center"
           >
             <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
@@ -95,85 +156,99 @@ function TodoForm({
         </>
       }
     >
-      <View className="gap-5">
+      <View>
         <TextInput
           accessibilityLabel="Titel"
-          className={`h-12 ${INPUT_CLASS}`}
+          className="pb-3 pt-1 font-engraved text-2xl text-ink"
           placeholder="Titel"
           placeholderTextColor={palette.ink.subtle}
           value={values.title}
           onChangeText={(title) => set({ title })}
           autoFocus={isNew}
-        />
-        <TextInput
-          accessibilityLabel="Notities"
-          className={`min-h-24 py-2 ${INPUT_CLASS}`}
-          placeholder="Notities"
-          placeholderTextColor={palette.ink.subtle}
-          value={values.notes}
-          onChangeText={(notes) => set({ notes })}
           multiline
-          textAlignVertical="top"
         />
         {lists.length > 1 ? (
-          <View className="gap-2">
-            <SmallHeader className="text-ink-muted">Lijst</SmallHeader>
-            <View className="flex-row flex-wrap gap-2">
-              {lists.map((list) => (
-                <Chip
-                  key={list.id}
-                  label={list.name}
-                  selected={values.listId === list.id}
-                  onPress={() => set({ listId: list.id })}
-                />
-              ))}
-            </View>
-          </View>
+          <SettingRow
+            label="Lijst"
+            value={lists.find((list) => list.id === values.listId)?.name ?? 'Kies een lijst'}
+            onPress={() => setPicker('list')}
+          />
         ) : null}
-        <DayField
-          label="Einddatum"
+        <ContextRow value={values.context} onChange={(context) => set({ context })} />
+        <SettingRow
+          label="Datum"
+          value={values.dueDate ? dueLabel(values.dueDate, today) : 'Geen'}
+          empty={!values.dueDate}
+          onPress={() => setPicker('date')}
+        />
+        <SettingRow
+          label="Herinnering"
+          value={reminderSummary(values, today)}
+          empty={
+            values.reminderMode === 'off' || (values.reminderMode === 'auto' && !values.dueDate)
+          }
+          onPress={() => setPicker('reminder')}
+        />
+        <NotesField value={values.notes} onChange={(notes) => set({ notes })} />
+      </View>
+      {picker === 'list' ? (
+        <ListPickerDialog
+          lists={lists}
+          value={values.listId}
+          onSelect={(listId) => {
+            set({ listId });
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
+      {picker === 'date' ? (
+        <DatePickerDialog
+          quick
           value={values.dueDate}
           today={today}
-          allowClear
-          onChange={(dueDate) => set({ dueDate })}
+          onSelect={(dueDate) => {
+            set({ dueDate });
+            setPicker(null);
+          }}
+          onClear={() => {
+            set({ dueDate: null });
+            setPicker(null);
+          }}
+          onClose={() => setPicker(null)}
         />
-        <View className="gap-2">
-          <SmallHeader className="text-ink-muted">Herinnering</SmallHeader>
-          <View className="flex-row flex-wrap gap-2">
-            {reminderChoices.map(({ mode, label }) => (
-              <Chip
-                key={mode}
-                label={label}
-                selected={values.reminderMode === mode}
-                onPress={() =>
-                  set({
-                    reminderMode: mode,
-                    ...(mode === 'custom' && !values.reminderDate ? { reminderDate: today } : {}),
-                  })
-                }
-              />
-            ))}
-          </View>
-          {values.reminderMode === 'auto' && !values.dueDate ? (
-            <Caption>Kies een einddatum om op die dag een herinnering te krijgen.</Caption>
-          ) : null}
-        </View>
-        {values.reminderMode === 'custom' ? (
-          <View className="gap-5">
-            <DayField
-              label="Herinnering op"
-              value={values.reminderDate}
-              today={today}
-              onChange={(reminderDate) => set({ reminderDate })}
-            />
-            <TimeField
-              label="Om"
-              value={values.reminderTime}
-              onChange={(reminderTime) => set({ reminderTime })}
-            />
-          </View>
-        ) : null}
-      </View>
+      ) : null}
+      {confirmingDelete ? (
+        <ConfirmDialog
+          title="Todo verwijderen?"
+          body={initialValues.title}
+          confirmLabel="Verwijderen"
+          onConfirm={() => void remove()}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
+      {leaving ? (
+        <UnsavedDialog
+          isNew={isNew}
+          onSave={() => {
+            setLeaving(null);
+            void save();
+          }}
+          onDiscard={() => {
+            setLeaving(null);
+            navigation.dispatch(leaving);
+          }}
+          onClose={() => setLeaving(null)}
+        />
+      ) : null}
+      {picker === 'reminder' ? (
+        <ReminderDialog
+          values={values}
+          today={today}
+          onChange={set}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -191,26 +266,8 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
   async function save(values: TodoFormValues): Promise<string | null> {
     const result = buildPayload(values);
     if (!result.ok) return result.error;
-    if (await editor.save(result.payload)) {
-      navigation.goBack();
-      return null;
-    }
+    if (await editor.save(result.payload)) return null;
     return 'Opslaan mislukt. Probeer het opnieuw.';
-  }
-
-  function confirmDelete() {
-    Alert.alert('Todo verwijderen?', editor.todo?.title, [
-      { text: 'Annuleren', style: 'cancel' },
-      {
-        text: 'Verwijderen',
-        style: 'destructive',
-        onPress: () => {
-          void editor.remove().then((removed) => {
-            if (removed) navigation.goBack();
-          });
-        },
-      },
-    ]);
   }
 
   if (!ready) {
@@ -227,6 +284,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
 
   return (
     <TodoForm
+      navigation={navigation}
       initial={
         editor.todo
           ? formFromTodo(editor.todo)
@@ -238,7 +296,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
       onBack={navigation.goBack}
       loadError={listsError}
       onSave={save}
-      onDelete={confirmDelete}
+      onDelete={editor.remove}
     />
   );
 }

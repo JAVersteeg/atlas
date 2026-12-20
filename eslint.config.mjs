@@ -26,6 +26,12 @@ export default defineConfig([
           ],
           paths: [
             {
+              name: 'react-native',
+              importNames: ['Alert'],
+              message:
+                'Use an in-app dialog: ConfirmDialog for a question, showNotice (@/lib/notice) for a message.',
+            },
+            {
               name: 'date-fns',
               importNames: ['parseISO'],
               message:

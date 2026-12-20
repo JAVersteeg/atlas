@@ -34,6 +34,7 @@ npm-debug.*
 /FitNotes_Export.csv
 /Loop Habits CSV*/
 /assets/notion/
+/assets/exports/
 
 # Supabase local state
 supabase/.branches
@@ -46,3 +47,5 @@ supabase/seed.sql
 # Firebase / FCM credentials for Android push
 /google-services.json
 /*-firebase-adminsdk-*.json
+
+/docs/features/

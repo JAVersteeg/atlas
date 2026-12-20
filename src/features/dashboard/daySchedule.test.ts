@@ -48,6 +48,7 @@ function todo(id: string, due: string | null, extra: Partial<Todo> = {}): Todo {
     remind_at: null,
     completed_at: null,
     opened_at: null,
+    context: 'private',
     position: 0,
     created_at: '',
     updated_at: '',

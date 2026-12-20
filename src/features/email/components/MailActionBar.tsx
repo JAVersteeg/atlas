@@ -10,6 +10,7 @@ import {
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { FolderPickerDialog } from '@/features/email/components/FolderPickerDialog';
 import type { MailFolder } from '@/features/email/hooks/useMailFolders';
@@ -63,7 +64,8 @@ export function MailActionBar({
         />
         <ActionButton
           label={unread ? 'Markeren als gelezen' : 'Ongelezen markeren'}
-          icon={unread ? Mail : MailOpen}
+          icon={unread ? MailOpen : Mail}
+          showDot={!unread}
           onPress={() => act({ action: unread ? 'mark_read' : 'mark_unread' })}
         />
         {inArchive ? null : (
@@ -105,6 +107,8 @@ interface ActionButtonProps {
   label: string;
   icon: LucideIcon;
   color?: string;
+  /** An accent dot in the icon's top-right corner. */
+  showDot?: boolean;
   onPress: () => void;
 }
 
@@ -112,16 +116,23 @@ function ActionButton({
   label,
   icon: Icon,
   color = palette.ink.DEFAULT,
+  showDot = false,
   onPress,
 }: ActionButtonProps) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="h-12 w-12 items-center justify-center rounded active:bg-line"
-    >
-      <Icon size={24} color={color} strokeWidth={2} />
-    </Pressable>
+    // All icons grow in together, without overshooting.
+    <Animated.View entering={ZoomIn.duration(180)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        className="h-12 w-12 items-center justify-center rounded active:bg-line"
+      >
+        <Icon size={24} color={color} strokeWidth={2} />
+        {showDot ? (
+          <View className="absolute right-[6px] top-[8px] h-2.5 w-2.5 rounded-full border border-surface-raised bg-accent" />
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }

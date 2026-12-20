@@ -161,12 +161,12 @@ export function DayScale({ blocks, todoMarks, now, selectedId, onSelect, onClose
                 />
               );
             })}
-            {/* The hours already gone, dimmed. */}
+            {/* The hours already gone, dimmed from the lanes down through the labels. */}
             <Rect
               x={0}
               y={8}
               width={x(now)}
-              height={46}
+              height={HEIGHT - 8}
               fill={palette.surface.DEFAULT}
               opacity={0.55}
             />

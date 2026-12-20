@@ -13,10 +13,12 @@ interface ScreenHeaderProps {
   actions?: React.ReactNode;
   /** Makes the title a button with a chevron, e.g. to switch what the screen shows. */
   onTitlePress?: () => void;
+  /** Centred in the header across its full width, e.g. a small switch. */
+  center?: React.ReactNode;
 }
 
 /** The one header every screen uses: the screen title, with a back arrow on stacked screens. */
-export function ScreenHeader({ title, onBack, actions, onTitlePress }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, actions, onTitlePress, center }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
     <View className="bg-surface px-4 pb-2" style={{ paddingTop: insets.top + 16 }}>
@@ -50,6 +52,12 @@ export function ScreenHeader({ title, onBack, actions, onTitlePress }: ScreenHea
           </ScreenTitle>
         )}
         {actions ? <View className="flex-row">{actions}</View> : null}
+        {/* Last, so it sits above the title's touch area. */}
+        {center ? (
+          <View pointerEvents="box-none" className="absolute inset-0 items-center justify-center">
+            {center}
+          </View>
+        ) : null}
       </View>
     </View>
   );

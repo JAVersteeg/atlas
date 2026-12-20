@@ -7,6 +7,7 @@ import {
   htmlToText,
   isUnread,
   mailDate,
+  senderKey,
   senderLabel,
 } from '@/features/email/mailFormat';
 
@@ -118,5 +119,11 @@ describe('bodyText', () => {
   it('falls back to the HTML part, then to nothing', () => {
     expect(bodyText(null, '<p>Hallo</p>')).toBe('Hallo');
     expect(bodyText(' ', null)).toBe('');
+  });
+});
+
+describe('senderKey', () => {
+  it('trims and lowercases the address', () => {
+    expect(senderKey('  Anna@Example.COM ')).toBe('anna@example.com');
   });
 });

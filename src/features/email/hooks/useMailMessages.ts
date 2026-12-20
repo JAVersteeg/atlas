@@ -1,9 +1,9 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { hiddenMessageIds, runMailAction } from '@/features/email/mailActions';
 import { flagsAfter, type MailAction } from '@/features/email/mailFlags';
+import { showNotice } from '@/lib/notice';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
@@ -41,7 +41,7 @@ function fetchPage(folderId: string, offset: number) {
 
 /**
  * One folder's messages, newest first, a page at a time. The first page reloads whenever the
- * screen comes into focus, so new mail shows up. Mount it with `key={folderId}` per folder.
+ * screen comes into focus, or on `refresh`, so new mail shows up. Mount it with `key={folderId}`.
  */
 export function useMailMessages(folderId: string) {
   const [messages, setMessages] = useState<MailListItem[]>([]);
@@ -52,24 +52,28 @@ export function useMailMessages(folderId: string) {
   // Ignores the answer of a request that a newer one has replaced.
   const latest = useRef(0);
 
+  /** Reloads the first page; pull-to-refresh awaits it. */
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    const { data, error: loadError } = await fetchPage(folderId, 0);
+    if (request !== latest.current) return;
+    if (loadError) {
+      setError(LOAD_ERROR);
+    } else {
+      setMessages(visible(data));
+      setHasMore(data.length === PAGE_SIZE);
+      setError(null);
+    }
+    setIsLoading(false);
+  }, [folderId]);
+
   useFocusEffect(
     useCallback(() => {
-      const request = ++latest.current;
-      void fetchPage(folderId, 0).then(({ data, error: loadError }) => {
-        if (request !== latest.current) return;
-        if (loadError) {
-          setError(LOAD_ERROR);
-        } else {
-          setMessages(visible(data));
-          setHasMore(data.length === PAGE_SIZE);
-          setError(null);
-        }
-        setIsLoading(false);
-      });
+      void load();
       return () => {
         latest.current++;
       };
-    }, [folderId]),
+    }, [load]),
   );
 
   const loadMore = useCallback(async () => {
@@ -117,8 +121,8 @@ export function useMailMessages(folderId: string) {
           : [...previous, message].sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at)),
       );
     }
-    Alert.alert('Actie mislukt', 'Het bericht is teruggezet. Probeer het opnieuw.');
+    showNotice({ title: 'Actie mislukt', body: 'Het bericht is teruggezet. Probeer het opnieuw.' });
   }, []);
 
-  return { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform };
+  return { messages, hasMore, isLoading, isLoadingMore, error, loadMore, perform, refresh: load };
 }

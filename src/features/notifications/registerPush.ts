@@ -18,22 +18,32 @@ setNotificationHandler({
   }),
 });
 
+export const NOTIFICATION_CHANNEL = 'default';
+
+/** Android 8+ needs a channel before anything can be shown. */
+export async function ensureNotificationChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await setNotificationChannelAsync(NOTIFICATION_CHANNEL, {
+    name: 'Meldingen',
+    importance: AndroidImportance.HIGH,
+  });
+}
+
+/** Whether notifications are allowed, asking when `ask` is set and the user hasn't decided yet. */
+export async function notificationsAllowed(ask: boolean): Promise<boolean> {
+  const existing = await getPermissionsAsync();
+  if (existing.granted) return true;
+  if (!ask || !existing.canAskAgain) return false;
+  return (await requestPermissionsAsync()).granted;
+}
+
 /**
  * Asks for permission and returns this device's Expo push token, or null when it can't have one
  * (permission refused, an emulator, or no EAS project / Firebase credentials set up yet).
  */
 export async function registerForPush(): Promise<string | null> {
-  if (Platform.OS === 'android') {
-    // Android 8+ needs a channel before anything can be shown.
-    await setNotificationChannelAsync('default', {
-      name: 'Herinneringen',
-      importance: AndroidImportance.HIGH,
-    });
-  }
-
-  const existing = await getPermissionsAsync();
-  const granted = existing.granted || (await requestPermissionsAsync()).granted;
-  if (!granted) return null;
+  await ensureNotificationChannel();
+  if (!(await notificationsAllowed(true))) return null;
 
   try {
     return (await getExpoPushTokenAsync()).data;
