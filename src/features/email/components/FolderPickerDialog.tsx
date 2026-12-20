@@ -53,7 +53,7 @@ export function FolderPickerDialog({
             accessibilityRole="button"
             accessibilityState={{ selected: folder.id === selectedId }}
             onPress={() => onSelect(folder)}
-            className="h-12 flex-row items-center justify-between active:bg-line"
+            className="-mx-5 h-12 flex-row items-center justify-between px-5 active:bg-line"
           >
             <Text
               className={folder.id === selectedId ? 'font-semibold text-accent-softFg' : ''}
@@ -79,7 +79,7 @@ export function FolderPickerDialog({
           <Pressable
             accessibilityRole="button"
             onPress={extra.onPress}
-            className="mt-1 h-12 flex-row items-center gap-3 border-t border-line active:bg-line"
+            className="-mx-5 mt-1 h-12 flex-row items-center gap-3 border-t border-line px-5 active:bg-line"
           >
             <extra.icon size={20} color={palette.ink.muted} strokeWidth={2} />
             <Text className="text-ink-muted">{extra.label}</Text>
