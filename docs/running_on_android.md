@@ -4,13 +4,13 @@ Work in this folder. `C:\A` is only for native builds: this path is too long for
 
 ## Day to day
 
-Phone on USB, `.env.local` present (`EXPO_PUBLIC_SUPABASE_URL=http://localhost:54421`, anon key from `pnpm db:status`).
+Phone on USB (for Metro) and connected to Tailscale (for the database), `.env.local` present (see `.env.example`). The dev app uses the mini-PC's database, so writes are real data.
 
 ```powershell
 pnpm dev
 ```
 
-Starts Metro and keeps USB forwarding for Metro (8081) and Supabase (54421) in place, also after reconnecting the phone. Open Atlas on the phone.
+Starts Metro and keeps USB forwarding for Metro (8081) in place, also after reconnecting the phone. Open Atlas on the phone. The dev build loads its code from Metro, so start `pnpm dev` first: without it Atlas opens on "Host unreachable". (It also forwards 54421, which only the local Docker database needs.)
 
 ## After a native change
 
