@@ -56,6 +56,7 @@ describe('buildPayload', () => {
       ok: true,
       payload: {
         list_id: 'list-1',
+        context: 'private',
         title: 'Boodschappen',
         notes: null,
         due_date: null,
@@ -116,6 +117,7 @@ describe('formFromTodo', () => {
     remind_at: null as string | null,
     completed_at: null,
     opened_at: null,
+    context: 'private',
     position: 0,
     created_at: '2026-11-01T00:00:00Z',
     updated_at: '2026-11-01T00:00:00Z',

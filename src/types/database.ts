@@ -210,6 +210,7 @@ export interface Database {
           remind_at: string | null;
           completed_at: string | null;
           opened_at: string | null;
+          context: string;
           position: number;
           created_at: string;
           updated_at: string;
@@ -223,6 +224,7 @@ export interface Database {
           remind_at?: string | null;
           completed_at?: string | null;
           opened_at?: string | null;
+          context?: string;
           position?: number;
           created_at?: string;
           updated_at?: string;
@@ -236,6 +238,7 @@ export interface Database {
           remind_at?: string | null;
           completed_at?: string | null;
           opened_at?: string | null;
+          context?: string;
           position?: number;
           created_at?: string;
           updated_at?: string;

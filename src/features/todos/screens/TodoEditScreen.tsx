@@ -19,6 +19,8 @@ import {
   emptyForm,
   formFromTodo,
   reminderSummary,
+  TODO_CONTEXT_LABELS,
+  type TodoContext,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
 import { useToday } from '@/hooks/useToday';
@@ -26,6 +28,41 @@ import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
 type TodoEditScreenProps = NativeStackScreenProps<RootStackParamList, 'TodoEdit'>;
+
+interface ContextRowProps {
+  value: TodoContext;
+  onChange: (value: TodoContext) => void;
+}
+
+/** Work or private, two buttons on one hairline row. */
+function ContextRow({ value, onChange }: ContextRowProps) {
+  return (
+    <View className="min-h-12 flex-row items-center gap-2.5 border-t border-line py-2.5">
+      <Text className="w-28 font-engraved text-sm font-normal text-ink-muted">Soort</Text>
+      <View className="flex-1 flex-row gap-2">
+        {(['private', 'work'] as const).map((option) => (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityState={{ selected: value === option }}
+            onPress={() => onChange(option)}
+            className={`border px-3 py-1.5 ${
+              value === option ? 'border-accent bg-surface-muted' : 'border-line'
+            }`}
+          >
+            <Text
+              className={`font-geo text-base font-normal ${
+                value === option ? 'text-ink' : 'text-ink-subtle'
+              }`}
+            >
+              {TODO_CONTEXT_LABELS[option]}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 interface TodoFormProps {
   initial: TodoFormValues;
@@ -108,6 +145,7 @@ function TodoForm({
             onPress={() => setPicker('list')}
           />
         ) : null}
+        <ContextRow value={values.context} onChange={(context) => set({ context })} />
         <SettingRow
           label="Datum"
           value={values.dueDate ? dueLabel(values.dueDate, today) : 'Geen'}

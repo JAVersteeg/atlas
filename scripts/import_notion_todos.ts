@@ -51,6 +51,7 @@ const seen = new Set(
 const rows = todos
   .map((todo) => ({
     list_id: listIds.get(todo.list)!,
+    context: todo.context,
     title: todo.title,
     due_date: todo.dueDate,
     position: todo.position,

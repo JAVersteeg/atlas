@@ -14,7 +14,7 @@ describe('parseNotionDay', () => {
 });
 
 describe('parseNotionTodos', () => {
-  it('imports open tasks only and splits them into lists', () => {
+  it('imports open tasks only and splits them into lists and contexts', () => {
     const csv =
       '﻿' +
       HEADER +
@@ -26,10 +26,34 @@ describe('parseNotionTodos', () => {
     expect(parseNotionTodos(parseCsv(csv))).toEqual({
       skipped: 0,
       todos: [
-        { title: 'Odido afsluiten', dueDate: '2026-12-01', list: 'Algemeen', position: 1 },
-        { title: 'Feedback vragen', dueDate: '2026-11-30', list: 'Werk', position: 1 },
-        { title: 'Magnetron, verkopen', dueDate: null, list: 'Ooit', position: 1 },
-        { title: 'Oortjes uitzoeken', dueDate: null, list: 'Algemeen', position: 2 },
+        {
+          title: 'Odido afsluiten',
+          dueDate: '2026-12-01',
+          list: 'Algemeen',
+          context: 'private',
+          position: 1,
+        },
+        {
+          title: 'Feedback vragen',
+          dueDate: '2026-11-30',
+          list: 'Algemeen',
+          context: 'work',
+          position: 2,
+        },
+        {
+          title: 'Magnetron, verkopen',
+          dueDate: null,
+          list: 'Ooit',
+          context: 'private',
+          position: 1,
+        },
+        {
+          title: 'Oortjes uitzoeken',
+          dueDate: null,
+          list: 'Algemeen',
+          context: 'private',
+          position: 3,
+        },
       ],
     });
   });

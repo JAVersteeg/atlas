@@ -7,8 +7,17 @@ import type { Database } from '@/types/database';
 export type Todo = Database['public']['Tables']['todos']['Row'];
 export type TodoPayload = Pick<
   Database['public']['Tables']['todos']['Insert'],
-  'list_id' | 'title' | 'notes' | 'due_date' | 'remind_at'
+  'list_id' | 'title' | 'notes' | 'due_date' | 'remind_at' | 'context'
 >;
+
+/** Whether a todo is for work or for yourself; independent of its list. */
+export type TodoContext = 'private' | 'work';
+export const TODO_CONTEXT_LABELS: Record<TodoContext, string> = { private: 'Privé', work: 'Werk' };
+
+/** The database stores free text; anything but `work` counts as private. */
+export function todoContext(todo: Pick<Todo, 'context'>): TodoContext {
+  return todo.context === 'work' ? 'work' : 'private';
+}
 
 /** `auto`: the due day at the default time; `custom`: its own day and time; `off`: none. */
 export type ReminderMode = 'auto' | 'off' | 'custom';
@@ -17,6 +26,7 @@ export interface TodoFormValues {
   title: string;
   notes: string;
   listId: string | null;
+  context: TodoContext;
   dueDate: string | null;
   reminderMode: ReminderMode;
   reminderDate: string | null;
@@ -34,6 +44,7 @@ export function emptyForm(listId: string | null, dueDate: string | null = null):
     title: '',
     notes: '',
     listId,
+    context: 'private',
     dueDate,
     reminderMode: 'auto',
     reminderDate: null,
@@ -89,6 +100,7 @@ export function buildPayload(values: TodoFormValues, now: Date = new Date()): To
     ok: true,
     payload: {
       list_id: values.listId,
+      context: values.context,
       title,
       notes: values.notes.trim() || null,
       due_date: values.dueDate,
@@ -103,6 +115,7 @@ export function formFromTodo(todo: Todo): TodoFormValues {
     title: todo.title,
     notes: todo.notes ?? '',
     listId: todo.list_id,
+    context: todoContext(todo),
     dueDate: todo.due_date,
   };
   if (!todo.remind_at) {

@@ -12,8 +12,6 @@ interface AgendaListProps {
   items: AgendaItem[];
   nowIndex: number;
   now: Date;
-  /** Ids of the work todo lists; their todos get a briefcase. */
-  workListIds: ReadonlySet<string>;
   onToggleTodo: (todoId: string, done: boolean) => void;
   onOpenTodo: (todoId: string) => void;
 }
@@ -38,14 +36,7 @@ function NowLine({ now }: { now: Date }) {
 }
 
 /** Today in order: overdue todos, appointments and timed todos, then todos without a time. */
-export function AgendaList({
-  items,
-  nowIndex,
-  now,
-  workListIds,
-  onToggleTodo,
-  onOpenTodo,
-}: AgendaListProps) {
+export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: AgendaListProps) {
   if (items.length === 0) {
     return (
       <Text className="border-t border-line py-3 font-geo text-sm font-normal text-ink-subtle">
@@ -89,7 +80,7 @@ export function AgendaList({
           ) : (
             <TodoLine
               item={item}
-              isWork={workListIds.has(item.todo.list_id)}
+              isWork={item.todo.context === 'work'}
               onToggle={() => onToggleTodo(item.todo.id, item.todo.completed_at === null)}
               onOpen={() => onOpenTodo(item.todo.id)}
             />
