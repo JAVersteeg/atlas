@@ -19,7 +19,7 @@ interface HabitValueModalProps {
   onClose: () => void;
 }
 
-/** A small dialog to enter, change or clear a numeric habit's value for one day. */
+/** A small dialog to enter, change or clear (save an empty field) a numeric habit's value for one day. */
 export function HabitValueModal({
   title,
   subtitle,
@@ -31,9 +31,16 @@ export function HabitValueModal({
   const input = useRef<TextInputInstance>(null);
   const [text, setText] = useState(initial === null ? '' : formatValue(initial));
   const value = parseValue(text);
+  // Emptying the field and saving clears the day.
+  const clears = text.trim() === '' && initial !== null;
+  const canSave = value !== null || clears;
+  const save = () => {
+    if (value !== null) onSave(value);
+    else if (clears) onSave(undefined);
+  };
 
   return (
-    <Dialog onClose={onClose} onShow={() => input.current?.focus()}>
+    <Dialog centered narrow onClose={onClose} onShow={() => input.current?.focus()}>
       <View>
         <SectionTitle>{title}</SectionTitle>
         <Caption>{subtitle}</Caption>
@@ -46,34 +53,16 @@ export function HabitValueModal({
           className="h-11 flex-1 rounded border border-line bg-surface px-3 font-sans text-base text-ink"
           value={text}
           onChangeText={setText}
-          onSubmitEditing={() => value !== null && onSave(value)}
+          onSubmitEditing={save}
           placeholder="Waarde"
           placeholderTextColor={palette.ink.subtle}
         />
         {unit ? <Caption>{unit}</Caption> : null}
-      </View>
-      <View className="flex-row justify-end gap-2">
-        {initial !== null ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onSave(undefined)}
-            className="h-11 justify-center rounded px-4"
-          >
-            <Text className="text-danger-softFg">Wissen</Text>
-          </Pressable>
-        ) : null}
         <Pressable
           accessibilityRole="button"
-          onPress={onClose}
-          className="h-11 justify-center rounded px-4"
-        >
-          <Text className="text-ink-muted">Annuleren</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={value === null}
-          onPress={() => value !== null && onSave(value)}
-          className={`h-11 justify-center rounded bg-accent px-4 ${value === null ? 'opacity-40' : ''}`}
+          disabled={!canSave}
+          onPress={save}
+          className={`h-11 justify-center rounded bg-accent px-4 ${canSave ? '' : 'opacity-40'}`}
         >
           <Text className="font-semibold text-accent-fg">Opslaan</Text>
         </Pressable>
