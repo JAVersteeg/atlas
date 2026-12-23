@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatValue,
-  MAX_DAYS,
-  parseValue,
-  recentDays,
-  visibleDayCount,
-  withDay,
-} from '@/features/habits/habitDays';
+import { formatValue, parseValue, recentDays, withDay } from '@/features/habits/habitDays';
 
 describe('recentDays', () => {
   it('starts on today, newest first, with Dutch weekdays', () => {
@@ -21,15 +14,6 @@ describe('recentDays', () => {
     const days = recentDays('2026-12-01', 3);
     expect(days.map((day) => day.key)).toEqual(['2026-12-01', '2026-11-30', '2026-11-29']);
     expect(days.map((day) => day.dayOfMonth)).toEqual(['1', '30', '29']);
-  });
-});
-
-describe('visibleDayCount', () => {
-  it('fits columns next to the name and stays within bounds', () => {
-    expect(visibleDayCount(360)).toBe(3);
-    expect(visibleDayCount(412)).toBe(4);
-    expect(visibleDayCount(1000)).toBe(MAX_DAYS);
-    expect(visibleDayCount(300)).toBe(3);
   });
 });
 

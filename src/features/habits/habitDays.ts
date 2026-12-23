@@ -3,12 +3,9 @@ import { nl } from 'date-fns/locale';
 
 import { fromDayKey, toDayKey } from '@/lib/days';
 
-export const HABIT_CELL_WIDTH = 44;
-const NAME_MIN_WIDTH = 164;
-/** Screen padding, both sides. */
-const HORIZONTAL_CHROME = 32;
-const MIN_DAYS = 3;
-export const MAX_DAYS = 6;
+export const HABIT_CELL_WIDTH = 40;
+/** Day columns on the habits screen, whatever the screen width; the habit name truncates. */
+export const HABIT_DAY_COUNT = 5;
 
 export interface HabitDay {
   key: string;
@@ -16,12 +13,6 @@ export interface HabitDay {
   weekday: string;
   dayOfMonth: string;
   isToday: boolean;
-}
-
-/** How many day columns fit next to the habit name on a screen this wide. */
-export function visibleDayCount(width: number): number {
-  const fit = Math.floor((width - HORIZONTAL_CHROME - NAME_MIN_WIDTH) / HABIT_CELL_WIDTH);
-  return Math.min(MAX_DAYS, Math.max(MIN_DAYS, fit));
 }
 
 /** The last `count` days starting at `today`, newest first, so today is the left-most column. */

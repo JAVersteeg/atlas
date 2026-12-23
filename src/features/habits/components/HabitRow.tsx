@@ -37,11 +37,11 @@ export const HabitRow = memo(function HabitRow({
       className={`-mx-[14px] flex-row items-center px-[14px] ${isLast ? '' : 'border-b border-line/60'}`}
     >
       <Pressable
-        className="flex-1 py-3 pr-2 active:opacity-60"
+        className="flex-1 py-2.5 pr-2 active:opacity-60"
         onPress={() => onOpen(habit)}
         onLongPress={() => onEdit(habit)}
       >
-        <Text className="text-base leading-tight" numberOfLines={2}>
+        <Text className="text-sm leading-tight" numberOfLines={1}>
           {habit.name}
         </Text>
       </Pressable>

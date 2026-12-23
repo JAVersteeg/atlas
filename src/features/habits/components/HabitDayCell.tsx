@@ -39,16 +39,16 @@ export const HabitDayCell = memo(function HabitDayCell({
       accessibilityLabel={label}
       accessibilityState={numeric ? undefined : { checked }}
       onPress={onPress}
-      className={`h-14 items-center justify-center ${isToday ? 'bg-surface-raised' : ''}`}
+      className={`h-12 items-center justify-center ${isToday ? 'bg-surface-raised' : ''}`}
       style={{ width: HABIT_CELL_WIDTH }}
     >
       {numeric && typeof value === 'number' ? (
         // The unit hangs below the value so the value keeps its place in the row.
         <View className="w-full items-center">
-          <Metric className="text-lg font-bold text-accent">{formatValue(value)}</Metric>
+          <Metric className="text-base font-bold text-accent">{formatValue(value)}</Metric>
           {unit ? (
             <Text
-              className="absolute left-0 right-0 top-full -mt-1.5 text-center text-[10px] text-ink-subtle"
+              className="absolute left-0 right-0 top-full -mt-1.5 text-center text-[9px] text-ink-subtle"
               numberOfLines={1}
             >
               {unit}
@@ -56,11 +56,11 @@ export const HabitDayCell = memo(function HabitDayCell({
           ) : null}
         </View>
       ) : !numeric && checked ? (
-        <Check size={18} color={palette.accent.DEFAULT} strokeWidth={3} />
+        <Check size={16} color={palette.accent.DEFAULT} strokeWidth={3} />
       ) : numeric ? (
-        <Metric className="text-lg font-bold text-ink-faint">0</Metric>
+        <Metric className="text-base font-bold text-ink-faint">0</Metric>
       ) : (
-        <X size={16} color={palette.ink.faint} strokeWidth={2} />
+        <X size={14} color={palette.ink.faint} strokeWidth={2} />
       )}
     </Pressable>
   );

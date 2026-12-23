@@ -17,15 +17,13 @@ export function HabitDaysHeader({ days }: HabitDaysHeaderProps) {
       {days.map((day) => (
         <View
           key={day.key}
-          className={`items-center py-2 ${day.isToday ? 'bg-surface-raised' : ''}`}
+          className={`items-center py-1.5 ${day.isToday ? 'bg-surface-raised' : ''}`}
           style={{ width: HABIT_CELL_WIDTH }}
         >
-          <Text className={`text-xs ${day.isToday ? 'text-accent' : 'text-ink-subtle'}`}>
+          <Text className={`text-[11px] ${day.isToday ? 'text-accent' : 'text-ink-subtle'}`}>
             {day.weekday}
           </Text>
-          <Metric
-            className={`text-base font-bold ${day.isToday ? 'text-accent' : 'text-ink-muted'}`}
-          >
+          <Metric className={`text-sm font-bold ${day.isToday ? 'text-accent' : 'text-ink-muted'}`}>
             {day.dayOfMonth}
           </Metric>
         </View>

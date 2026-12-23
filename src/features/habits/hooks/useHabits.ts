@@ -2,7 +2,7 @@ import { addDays } from 'date-fns';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { noteCheckin, preloadHistory } from '@/features/habits/habitHistory';
-import { MAX_DAYS, withDay, type HabitCheckins } from '@/features/habits/habitDays';
+import { HABIT_DAY_COUNT, withDay, type HabitCheckins } from '@/features/habits/habitDays';
 import { fromDayKey, toDayKey } from '@/lib/days';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
@@ -28,7 +28,7 @@ export function useHabits(today: string) {
     let cancelled = false;
 
     async function load() {
-      const since = toDayKey(addDays(fromDayKey(today), 1 - MAX_DAYS));
+      const since = toDayKey(addDays(fromDayKey(today), 1 - HABIT_DAY_COUNT));
       const [habitsResult, checkinsResult] = await Promise.all([
         supabase
           .from('habits')

@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bell, CircleCheckBig, Plus } from 'lucide-react-native';
 import { Fragment, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
@@ -17,7 +17,7 @@ import { HabitRemindersModal } from '@/features/habits/components/HabitReminders
 import { HabitRow } from '@/features/habits/components/HabitRow';
 import { HabitValueModal } from '@/features/habits/components/HabitValueModal';
 import { categoryNames, groupByCategory, UNASSIGNED } from '@/features/habits/habitCategories';
-import { recentDays, visibleDayCount, type HabitDay } from '@/features/habits/habitDays';
+import { HABIT_DAY_COUNT, recentDays, type HabitDay } from '@/features/habits/habitDays';
 import { useArchivedHabits } from '@/features/habits/hooks/useArchivedHabits';
 import { useHabits, type Habit } from '@/features/habits/hooks/useHabits';
 import { useToday } from '@/hooks/useToday';
@@ -27,8 +27,7 @@ import { palette } from '@/theme/palette';
 export function HabitsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const today = useToday();
-  const { width } = useWindowDimensions();
-  const days = useMemo(() => recentDays(today, visibleDayCount(width)), [today, width]);
+  const days = useMemo(() => recentDays(today, HABIT_DAY_COUNT), [today]);
   const {
     habits,
     checkins,
@@ -131,7 +130,7 @@ export function HabitsScreen() {
         onPress={() => setShowArchived(true)}
         className="items-center py-2"
       >
-        <Caption className="text-xs text-ink-faint">Gearchiveerde gewoontes</Caption>
+        <Caption className="text-[11px] text-ink-faint">Gearchiveerde gewoontes</Caption>
       </Pressable>
       {editingValue ? (
         <HabitValueModal

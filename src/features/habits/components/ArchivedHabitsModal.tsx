@@ -43,11 +43,11 @@ export function ArchivedHabitsModal({
                   </Text>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${habit.name} herstellen`}
+                    accessibilityLabel={`${habit.name} terugzetten`}
                     onPress={() => onRestore(habit)}
                     className="h-11 justify-center px-3"
                   >
-                    <Text className="font-semibold text-accent">Herstel</Text>
+                    <Text className="font-semibold text-accent">Terugzetten</Text>
                   </Pressable>
                 </View>
               ))}
