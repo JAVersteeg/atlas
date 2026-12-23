@@ -411,12 +411,58 @@ export interface Database {
           },
         ];
       };
+      backlog: {
+        Row: {
+          id: boolean;
+          body: string;
+        };
+        Insert: {
+          id?: boolean;
+          body?: string;
+        };
+        Update: {
+          id?: boolean;
+          body?: string;
+        };
+        Relationships: [];
+      };
+      notes: {
+        Row: {
+          id: string;
+          title: string;
+          body: string;
+          is_favorite: boolean;
+          context: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          body?: string;
+          is_favorite?: boolean;
+          context?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          body?: string;
+          is_favorite?: boolean;
+          context?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       planned_trainings: {
         Row: {
           id: string;
           day: string;
           sport: Sport;
           name: string;
+          description: string | null;
           calendar_event_id: string | null;
           created_at: string;
         };
@@ -425,6 +471,7 @@ export interface Database {
           day: string;
           sport: Sport;
           name: string;
+          description?: string | null;
           calendar_event_id?: string | null;
           created_at?: string;
         };
@@ -433,6 +480,7 @@ export interface Database {
           day?: string;
           sport?: Sport;
           name?: string;
+          description?: string | null;
           calendar_event_id?: string | null;
           created_at?: string;
         };

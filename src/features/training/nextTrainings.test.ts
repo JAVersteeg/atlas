@@ -12,6 +12,7 @@ function planned(id: string, day: string, linkTo: string | null = null): Planned
     day,
     sport: 'kracht',
     name: id,
+    description: null,
     calendar_event_id: linkTo,
     created_at: '',
   };
