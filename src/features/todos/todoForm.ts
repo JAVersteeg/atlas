@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 
 import { dueLabel } from '@/features/todos/dueLabel';
 import { fromDayKey, toDayKey } from '@/lib/days';
@@ -150,4 +150,35 @@ export function stepTime(time: string, deltaMinutes: number): string {
   const total = (((hours * 60 + minutes + deltaMinutes) % 1440) + 1440) % 1440;
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+/** What leaving the edit screen does: nothing changed, save the changes, or stay and say why. */
+export type LeaveOutcome =
+  | { action: 'leave' }
+  | { action: 'save'; payload: TodoPayload }
+  | { action: 'stay'; error: string };
+
+/** Going back saves valid changes; invalid ones keep you on the screen. */
+export function leaveOutcome(
+  values: TodoFormValues,
+  initial: TodoFormValues,
+  now: Date = new Date(),
+): LeaveOutcome {
+  if (JSON.stringify(values) === JSON.stringify(initial)) return { action: 'leave' };
+  const result = buildPayload(values, now);
+  return result.ok
+    ? { action: 'save', payload: result.payload }
+    : { action: 'stay', error: result.error };
+}
+
+/** The days the reminder dialog offers as chips: today, tomorrow, and the due day when there is one. */
+export function reminderDayChoices(
+  today: string,
+  dueDate: string | null,
+): { key: 'today' | 'tomorrow' | 'due'; label: string; day: string | null }[] {
+  return [
+    { key: 'today', label: 'Vandaag', day: today },
+    { key: 'tomorrow', label: 'Morgen', day: toDayKey(addDays(fromDayKey(today), 1)) },
+    { key: 'due', label: 'Op de dag zelf', day: dueDate },
+  ];
 }

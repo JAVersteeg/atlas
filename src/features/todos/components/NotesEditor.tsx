@@ -17,6 +17,7 @@ import {
 } from '@/features/todos/noteBlocks';
 import {
   headingLevel,
+  NOTE_HEADING_BELOW,
   NOTE_HEADING_CLASS,
   NOTE_HEADING_SPACE,
   NOTE_TEXT_CLASS,
@@ -85,7 +86,11 @@ function LineInput({
   const level = block.hashes ? headingLevel(block.hashes) : null;
   const type = level ? NOTE_HEADING_CLASS[level] : NOTE_TEXT_CLASS;
   return (
-    <View className={level && !first ? NOTE_HEADING_SPACE[level] : undefined}>
+    <View
+      className={
+        level ? `${first ? '' : NOTE_HEADING_SPACE[level]} ${NOTE_HEADING_BELOW[level]}` : undefined
+      }
+    >
       {/* The line's height comes from this hidden copy of its text: Android sizes an input from what
           was typed into it, which can be ahead of the line (a line break that is about to go). */}
       <Text

@@ -4,8 +4,10 @@ import {
   buildPayload,
   emptyForm,
   formFromTodo,
+  leaveOutcome,
   normalizeTime,
   parseTime,
+  reminderDayChoices,
   reminderSummary,
   stepTime,
   type TodoFormValues,
@@ -180,5 +182,44 @@ describe('reminderSummary', () => {
 
   it('shows no reminder for auto without a due day', () => {
     expect(reminderSummary(form({ reminderMode: 'auto', dueDate: null }), today)).toBe('Geen');
+  });
+});
+
+describe('leaveOutcome', () => {
+  const initial = emptyForm('list-1');
+
+  it('leaves when nothing changed, even with an empty title', () => {
+    expect(leaveOutcome(initial, initial, NOW)).toEqual({ action: 'leave' });
+  });
+
+  it('saves a changed todo with a title', () => {
+    const outcome = leaveOutcome({ ...initial, title: 'Tandarts bellen' }, initial, NOW);
+    expect(outcome.action).toBe('save');
+  });
+
+  it('stays when something changed but the title is empty', () => {
+    expect(leaveOutcome({ ...initial, notes: 'Eerst dit' }, initial, NOW)).toEqual({
+      action: 'stay',
+      error: 'Geef de todo een titel.',
+    });
+  });
+
+  it('stays when an existing todo loses its title', () => {
+    const existing = form({});
+    expect(leaveOutcome({ ...existing, title: '  ' }, existing, NOW).action).toBe('stay');
+  });
+});
+
+describe('reminderDayChoices', () => {
+  it('offers today, tomorrow and the due day', () => {
+    expect(reminderDayChoices('2026-12-31', '2027-01-05').map((choice) => choice.day)).toEqual([
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-05',
+    ]);
+  });
+
+  it('has no day for "op de dag zelf" without a due date', () => {
+    expect(reminderDayChoices('2026-12-31', null)[2]?.day).toBeNull();
   });
 });

@@ -3,7 +3,12 @@ import { Linking, Pressable, Text as NativeText, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { parseMarkdown, type MarkdownBlock, type Span } from '@/features/todos/markdown';
-import { NOTE_HEADING_CLASS, NOTE_HEADING_SPACE, NOTE_TEXT_CLASS } from '@/features/todos/noteType';
+import {
+  NOTE_HEADING_BELOW,
+  NOTE_HEADING_CLASS,
+  NOTE_HEADING_SPACE,
+  NOTE_TEXT_CLASS,
+} from '@/features/todos/noteType';
 
 interface MarkdownViewProps {
   source: string;
@@ -11,7 +16,12 @@ interface MarkdownViewProps {
   onPressLine?: (line: number) => void;
 }
 
+/** The list as a whole, and each nesting level, sit this far in. */
 const INDENT_PX = 16;
+
+/** The marker column: a dot, or a number that may have two digits. */
+const BULLET_COLUMN_PX = 12;
+const NUMBER_COLUMN_PX = 24;
 
 function Spans({ spans }: { spans: Span[] }) {
   return (
@@ -39,7 +49,7 @@ function Block({ block, first }: { block: MarkdownBlock; first: boolean }) {
   if (block.type === 'heading') {
     return (
       <Text
-        className={`${first ? '' : NOTE_HEADING_SPACE[block.level]} ${NOTE_HEADING_CLASS[block.level]}`}
+        className={`${first ? '' : NOTE_HEADING_SPACE[block.level]} ${NOTE_HEADING_BELOW[block.level]} ${NOTE_HEADING_CLASS[block.level]}`}
         accessibilityRole="header"
       >
         <Spans spans={block.spans} />
@@ -53,10 +63,20 @@ function Block({ block, first }: { block: MarkdownBlock; first: boolean }) {
       </Text>
     );
   }
-  const marker = block.type === 'bullet' ? '•' : `${block.number}.`;
+  const bullet = block.type === 'bullet';
   return (
-    <View className="flex-row gap-2" style={{ paddingLeft: block.depth * INDENT_PX }}>
-      <Text className={`min-w-4 text-ink-subtle ${NOTE_TEXT_CLASS}`}>{marker}</Text>
+    <View className="flex-row" style={{ paddingLeft: INDENT_PX + block.depth * INDENT_PX }}>
+      {/* The marker sits on the first line of the text; wrapped lines hang under the text. */}
+      <View style={{ width: bullet ? BULLET_COLUMN_PX : NUMBER_COLUMN_PX }}>
+        <Text className={`text-ink-subtle ${NOTE_TEXT_CLASS}${bullet ? 'opacity-0' : ''}`}>
+          {bullet ? ' ' : `${block.number}.`}
+        </Text>
+        {bullet ? (
+          <View className="absolute inset-0 justify-center">
+            <View className="h-1.5 w-1.5 rounded-full bg-ink-subtle" />
+          </View>
+        ) : null}
+      </View>
       <Text className={`flex-1 ${NOTE_TEXT_CLASS}`}>
         <Spans spans={block.spans} />
       </Text>

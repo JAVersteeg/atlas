@@ -17,6 +17,8 @@ interface ScreenProps {
   headerCenter?: React.ReactNode;
   /** Pinned under the scrolling content, e.g. a save button. */
   footer?: React.ReactNode;
+  /** Extra scroll room under the content, so the last line can rise above the keyboard. */
+  roomBelow?: boolean;
   /** Pulling the content down calls this; the spinner shows until it resolves. */
   onRefresh?: () => Promise<void>;
   children: React.ReactNode;
@@ -30,6 +32,7 @@ export function Screen({
   onTitlePress,
   headerCenter,
   footer,
+  roomBelow,
   onRefresh,
   children,
 }: ScreenProps) {
@@ -55,7 +58,7 @@ export function Screen({
         center={headerCenter}
       />
       <ScrollView
-        contentContainerClassName="gap-4 px-4 pb-8 pt-2"
+        contentContainerClassName={`gap-4 px-4 pt-2 ${roomBelow ? 'pb-72' : 'pb-8'}`}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (

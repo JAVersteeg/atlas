@@ -1,7 +1,7 @@
 import { type NavigationAction, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -13,18 +13,18 @@ import { NotesField } from '@/features/todos/components/NotesField';
 import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { ReminderDialog } from '@/features/todos/components/ReminderDialog';
 import { SettingRow } from '@/features/todos/components/SettingRow';
-import { UnsavedDialog } from '@/features/todos/components/UnsavedDialog';
 import { dueLabel } from '@/features/todos/dueLabel';
 import { useTodoEditor } from '@/features/todos/hooks/useTodoEditor';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
 import {
-  buildPayload,
   emptyForm,
   formFromTodo,
+  leaveOutcome,
   reminderSummary,
   TODO_CONTEXT_LABELS,
   type TodoContext,
   type TodoFormValues,
+  type TodoPayload,
 } from '@/features/todos/todoForm';
 import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
@@ -76,8 +76,8 @@ interface TodoFormProps {
   onBack: () => void;
   /** An error from loading or saving, shown above the save button. */
   loadError: string | null;
-  /** Resolves to an error, or null once saved; the form then goes back. */
-  onSave: (values: TodoFormValues) => Promise<string | null>;
+  /** Resolves to an error, or null once saved. */
+  onSave: (payload: TodoPayload) => Promise<string | null>;
   /** Resolves to true once the todo is gone. */
   onDelete: () => Promise<boolean>;
 }
@@ -96,32 +96,45 @@ function TodoForm({
   const [initialValues] = useState(initial);
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  // Saved or deleted: the screen may close without asking.
-  const [done, setDone] = useState(false);
+  // Saved or deleted: the screen closes, replaying the back action that was held up.
+  const [exit, setExit] = useState<{ action: NavigationAction | null } | null>(null);
   const [picker, setPicker] = useState<'list' | 'date' | 'reminder' | null>(null);
+  const saving = useRef(false);
   const set = (changes: Partial<TodoFormValues>) =>
     setValues((previous) => ({ ...previous, ...changes }));
   const dirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
-  async function save() {
-    const saveError = await onSave(values);
-    setError(saveError);
-    if (saveError === null) setDone(true);
-  }
-
-  // Leave only after the render that lifts the unsaved-changes guard.
+  // Leave only after the render that lifts the guard.
   useEffect(() => {
-    if (done) onBack();
-  }, [done, onBack]);
+    if (!exit) return;
+    if (exit.action) navigation.dispatch(exit.action);
+    else onBack();
+  }, [exit, navigation, onBack]);
 
-  // The blocked back action, replayed when the changes are discarded.
-  const [leaving, setLeaving] = useState<NavigationAction | null>(null);
-  usePreventRemove(dirty && !done, ({ data }) => setLeaving(data.action));
+  // Every way back (header, hardware key, gesture) lands here: changes are saved, not asked about.
+  async function leave(action: NavigationAction) {
+    if (saving.current) return;
+    const outcome = leaveOutcome(values, initialValues);
+    if (outcome.action === 'leave') {
+      setExit({ action });
+      return;
+    }
+    if (outcome.action === 'stay') {
+      setError(outcome.error);
+      return;
+    }
+    saving.current = true;
+    const saveError = await onSave(outcome.payload);
+    saving.current = false;
+    setError(saveError);
+    if (saveError === null) setExit({ action });
+  }
+  usePreventRemove(dirty && !exit, ({ data }) => void leave(data.action));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   async function remove() {
     setConfirmingDelete(false);
-    if (await onDelete()) setDone(true);
+    if (await onDelete()) setExit({ action: null });
     else setError('Verwijderen mislukt. Probeer het opnieuw.');
   }
 
@@ -141,20 +154,13 @@ function TodoForm({
           </Pressable>
         )
       }
+      // Only room for what stops you leaving: a missing title or a failed save.
       footer={
-        <>
-          {(error ?? loadError) ? (
-            <Caption className="text-danger-softFg">{error ?? loadError}</Caption>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={save}
-            className="h-12 items-center justify-center rounded bg-accent"
-          >
-            <Text className="font-semibold text-accent-fg">Opslaan</Text>
-          </Pressable>
-        </>
+        (error ?? loadError) ? (
+          <Caption className="text-danger-softFg">{error ?? loadError}</Caption>
+        ) : undefined
       }
+      roomBelow
     >
       <View>
         <TextInput
@@ -227,20 +233,6 @@ function TodoForm({
           onClose={() => setConfirmingDelete(false)}
         />
       ) : null}
-      {leaving ? (
-        <UnsavedDialog
-          isNew={isNew}
-          onSave={() => {
-            setLeaving(null);
-            void save();
-          }}
-          onDiscard={() => {
-            setLeaving(null);
-            navigation.dispatch(leaving);
-          }}
-          onClose={() => setLeaving(null)}
-        />
-      ) : null}
       {picker === 'reminder' ? (
         <ReminderDialog
           values={values}
@@ -263,10 +255,8 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
   const isLoading = listsLoading || editor.isLoading;
   const ready = !isLoading && (isNew || editor.todo !== null);
 
-  async function save(values: TodoFormValues): Promise<string | null> {
-    const result = buildPayload(values);
-    if (!result.ok) return result.error;
-    if (await editor.save(result.payload)) return null;
+  async function save(payload: TodoPayload): Promise<string | null> {
+    if (await editor.save(payload)) return null;
     return 'Opslaan mislukt. Probeer het opnieuw.';
   }
 

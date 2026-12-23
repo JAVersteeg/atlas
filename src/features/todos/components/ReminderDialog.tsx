@@ -2,6 +2,7 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Chip } from '@/components/Chip';
 import { Dialog } from '@/components/Dialog';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
@@ -10,6 +11,7 @@ import { TimeField } from '@/features/todos/components/TimeField';
 import { dueLabel } from '@/features/todos/dueLabel';
 import {
   DEFAULT_REMINDER_TIME,
+  reminderDayChoices,
   type ReminderMode,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
@@ -78,6 +80,17 @@ export function ReminderDialog({ values, today, onChange, onClose }: ReminderDia
       ) : null}
       {custom ? (
         <View className="gap-4">
+          <View className="flex-row flex-wrap gap-2">
+            {reminderDayChoices(today, values.dueDate).map(({ key, label, day }) => (
+              <Chip
+                key={key}
+                label={label}
+                disabled={day === null}
+                selected={day !== null && values.reminderDate === day}
+                onPress={() => day && onChange({ reminderDate: day })}
+              />
+            ))}
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Kies een dag"

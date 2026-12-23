@@ -1,8 +1,15 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CheckCheck, Folder, ListFilter, ListTodo, Plus } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import Animated, {
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { DropdownMenu } from '@/components/DropdownMenu';
 import { EmptyState } from '@/components/EmptyState';
@@ -64,14 +71,30 @@ interface ContextToggleProps {
   onChange: (context: TodoContext) => void;
 }
 
-/** Privé | Werk in the header: which todos the screen shows. */
+/** How long a checked-off todo stays in place, as done, before it leaves its group. */
+const CHECK_OFF_PAUSE_MS = 700;
+
+const CONTEXTS = ['private', 'work'] as const;
+
+/** Each half of the toggle; the fill slides by this much. */
+const TOGGLE_HALF_PX = 64;
+
+/** Privé | Werk in the header: which todos the screen shows. The fill slides between the halves. */
 function ContextToggle({ value, onChange }: ContextToggleProps) {
+  const offset = useSharedValue(CONTEXTS.indexOf(value) * TOGGLE_HALF_PX);
+  useEffect(() => {
+    offset.value = withTiming(CONTEXTS.indexOf(value) * TOGGLE_HALF_PX, { duration: 200 });
+  }, [offset, value]);
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }));
+
   return (
-    // Each half draws its own border, so the fill lines up with it to the pixel.
-    <View className="flex-row">
-      {(['private', 'work'] as const).map((context, index) => {
+    <View className="h-8 flex-row overflow-hidden rounded border border-line">
+      <Animated.View
+        className="absolute inset-y-0 left-0 bg-accent-soft"
+        style={[{ width: TOGGLE_HALF_PX }, fill]}
+      />
+      {CONTEXTS.map((context) => {
         const selected = value === context;
-        const edge = index === 0 ? 'rounded-l border-r-0' : 'rounded-r border-l-0';
         return (
           <Pressable
             key={context}
@@ -79,7 +102,8 @@ function ContextToggle({ value, onChange }: ContextToggleProps) {
             accessibilityState={{ selected }}
             onPress={() => onChange(context)}
             hitSlop={{ top: 6, bottom: 6 }}
-            className={`h-8 justify-center border border-line px-3 ${edge} ${selected ? 'bg-accent-soft' : ''}`}
+            className="items-center justify-center"
+            style={{ width: TOGGLE_HALF_PX }}
           >
             <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
               {TODO_CONTEXT_LABELS[context]}
@@ -127,6 +151,41 @@ export function TodosScreen() {
     }, [reloadTodos, reloadLists, reloadSettings, reloadSuggestions]),
   );
 
+  // A todo just checked off stays in its group, shown as done, until the pause is over.
+  const [justDone, setJustDone] = useState<ReadonlySet<string>>(new Set());
+  const doneTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(
+    () => () => {
+      doneTimers.current.forEach(clearTimeout);
+    },
+    [],
+  );
+  const { setDone: storeDone } = todoState;
+  const setDone = useCallback(
+    (todoId: string, done: boolean) => {
+      const timers = doneTimers.current;
+      clearTimeout(timers.get(todoId));
+      const keep = (add: boolean) =>
+        setJustDone((previous) => {
+          const next = new Set(previous);
+          if (add) next.add(todoId);
+          else next.delete(todoId);
+          return next;
+        });
+      if (done) {
+        keep(true);
+        timers.set(
+          todoId,
+          setTimeout(() => keep(false), CHECK_OFF_PAUSE_MS),
+        );
+      } else {
+        keep(false);
+      }
+      void storeDone(todoId, done);
+    },
+    [storeDone],
+  );
+
   const visible = useMemo(
     () =>
       todoState.todos.filter(
@@ -139,17 +198,17 @@ export function TodosScreen() {
   const groups = useMemo(
     () =>
       groupTodos(
-        visible.filter((todo) => todo.completed_at === null),
+        visible.filter((todo) => todo.completed_at === null || justDone.has(todo.id)),
         today,
       ),
-    [visible, today],
+    [visible, justDone, today],
   );
   const completed = useMemo(
     () =>
       visible
-        .filter((todo) => todo.completed_at !== null)
+        .filter((todo) => todo.completed_at !== null && !justDone.has(todo.id))
         .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? '')),
-    [visible],
+    [visible, justDone],
   );
   const listNames = useMemo(
     () => new Map(listState.lists.map((list) => [list.id, list.name])),
@@ -207,15 +266,20 @@ export function TodosScreen() {
     // Algemeen is the default home, so only other lists are named.
     const listName = showListNames ? (listNames.get(todo.list_id) ?? null) : null;
     return (
-      <TodoRow
+      <Animated.View
         key={todo.id}
-        todo={todo}
-        isLast={isLast}
-        today={today}
-        listName={listName === LIST_GENERAL ? null : listName}
-        onToggle={todoState.setDone}
-        onOpen={openTodo}
-      />
+        exiting={FadeOut.duration(220)}
+        layout={LinearTransition.duration(220)}
+      >
+        <TodoRow
+          todo={todo}
+          isLast={isLast}
+          today={today}
+          listName={listName === LIST_GENERAL ? null : listName}
+          onToggle={setDone}
+          onOpen={openTodo}
+        />
+      </Animated.View>
     );
   }
 
