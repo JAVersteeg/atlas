@@ -31,14 +31,21 @@ High priority. Standalone notes, separate from the notes inside todos.
 - Entry under Meer. Title plus markdown body, rendered and edited like todo notes (`MarkdownView`, `noteType.ts`). Sorted by last edited.
 - A favourites section above the rest (a flag on the note). Delete asks through a custom `Dialog`.
 - Back saves like the todo screen: a pristine new note closes silently; an empty title with content, or a failed save, blocks Back with a message. Delete is a trash icon for existing notes.
+- The markdown framework (`markdown.ts`, `MarkdownView`, the editor) gains checkboxes: a `- [ ]` / `- [x]` line is a task item, shown as a checkbox in the read view. In the editor, typing `[]` and then a space at the start of a line turns it into `- [ ] `. This applies to todo notes as well. Open: tapping a checkbox in the read view toggles it.
 - Not in the first release: search, pinning, folders, tags.
 - Migration and `database.ts` update.
 
 ## Notion notes import
 
-- Source: the Notes Database export in `assets/exports/notion/notes/` (gitignored). A script like `scripts/import_notion_todos.ts` reads it. Idempotent via title + path + created date.
-- The current export holds only the database properties: two identical CSVs of 96 rows (95 notes and one empty title, no duplicate titles) with the columns `Note`, `Created Date`, `Date`, `Last Modified`, `Status`, `Tag`, `Type` and `Work/Private`. There are no page bodies, so importing it would give empty notes.
-- Needed: re-export the Notes Database (or its parent page) from Notion as Markdown & CSV, with Include subpages on and Export type Everything. That gives one `.md` per note.
-- Nested pages are flattened into separate notes titled "Parent / Child". Images and attachments are dropped and counted in the script output.
-- Created Date and Last Modified become the note's timestamps.
-- Open: what to do with the Notion properties (Type, Status including Archived, Tag, Work/Private). Proposal: drop Type and Tag, skip the empty-title row, and decide on Archived and Work/Private.
+- Source: the Markdown & CSV export in `assets/exports/notion/notes/` (gitignored). A script like `scripts/import_notion_todos.ts` reads it. Idempotent via title + created date.
+- The export is flat: 155 `.md` files next to 16 CSVs, no subfolders, so there is no "Parent / Child" naming to do. Each file starts with `# Title`, then `Key: value` property lines (`Date`, `Type`, `Status`, `Work/Private`, ...), then the body.
+- Only pages that are rows of `Notes Database ..._all.csv` (96 rows) are notes: 94 match by title (`Uitjes` has a leading space in the CSV). The other `.md` files belong to the Movies, Series, Running Shoes and Smoothie databases and are skipped, as are the empty-title row and the untitled stray pages (`New Note`, `Untitled`, `Full Mobility Checklist`).
+- Created Date and Last Modified come from the CSV and become the note's timestamps.
+- Strip the property lines from the body. Type and Tag are dropped. Archived notes are imported like the rest. Open: whether Work/Private, Status and Date are kept.
+- Atlas's markdown supports headings 1-3, bullets, numbered lists (3 levels), bold, italic and links, plus the checkboxes added under Notes page. The converter handles what Notion adds:
+  - `- [ ]` / `- [x]` task items (25 notes): kept as they are and shown as checkboxes.
+  - `<aside>` callouts and `<img>` icons (4 notes): drop the tags and icons, keep the text.
+  - Tables (5 notes), a code fence (1), a quote (1), `####` headings (3): flatten to paragraphs/bullets or `###`.
+  - Images and attachments (5 PNGs, 1 JPG, 1 PDF, referenced from 5 notes): dropped and counted in the script output.
+  - Links to other Notion pages (2 notes): reduced to their label.
+  - 10 notes are empty (title and properties only); import them anyway.
