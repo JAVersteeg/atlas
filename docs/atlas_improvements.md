@@ -1,67 +1,44 @@
 # Atlas improvements
 
-Collected from the todo "Atlas verbeteringen doorvoeren" (due 2026-12-27). The Todo's section is specified in full; the other sections are the original wishes and still need a short interview before building.
+Collected from the todo "Atlas verbeteringen doorvoeren" (due 2026-12-27). Everything listed here is still to build. The todo-screen items (save on back, scrollable form, reminder day chips, notes formatting, Privé/Werk slider) are done and were removed.
 
-## Todo's (specified)
+Build order: small fixes first (navigation bar, training, dashboard), notes last.
 
-### 1. Leaving the todo screen saves
+## Navigation bar
 
-Replaces the "niet-opgeslagen wijzigingen" dialog and the Opslaan button.
+- Press feedback is a small circular ripple (radius about 28) centred on the button, clipped at the bar's bottom edge. It no longer starts from the left or runs below the bar.
 
-- Back (header button, hardware back and gesture all take the same path) saves the todo and leaves, for new and existing todos alike. No dialog.
-- Remove `UnsavedDialog` and the `usePreventRemove` guard; saving happens in the blocked back action, which is replayed once the save succeeds.
-- Remove the Opslaan footer. Delete (trash icon) stays for existing todos.
-- Empty title:
-  - A pristine new todo (nothing filled in) closes silently and saves nothing.
-  - Anything else with an empty title (a new todo with only notes or a date, or an existing todo whose title was cleared) blocks Back and shows "Geef de todo een titel." above the form.
-- A failed save also blocks Back and shows the error.
+## Dashboard
 
-### 2. Scrollable form
+- The "taken / te laat" row is replaced by a day switcher: `‹ [day label] ›`. The counts are dropped.
+- `›` goes one day forward, up to 14 days ahead (the 15 loaded calendar days). `‹` goes one day back, never before today. Tapping the label jumps to today. Swiping left/right does the same as the arrows.
+- The label reads "Vandaag", "Morgen", or the weekday after that.
+- The header shows the selected day in full ("Dinsdag 22 december"); the week number ("Week 52") sits at the end of the same row.
+- On another day the DayScale and the agenda show that day (the agenda title follows the label, no "now" marker). The mail and next-training footer stay as they are.
 
-- The whole form scrolls, so notes stay readable and reachable with the keyboard open (the caret line scrolls above the keyboard).
-- With Opslaan gone there is no fixed footer to manage.
+## Trainingen en plannen
 
-### 3. Reminder: quick days under Eigen tijdstip
+- The Sport section becomes a field showing the sport's icon and name; tapping it opens a `Dialog` list with icon and name per sport, the selected one marked.
+- The Naam placeholder becomes "Geef je training een naam...".
+- A button right of the Naam input toggles an optional multiline description field under it.
+- Tapping a planned training loads it into the same form (day, sport, name, description, agenda link). The submit button becomes "Training opslaan" with an "Annuleren" action next to it. The description shows under the name in the planned list (2 lines).
+- Migration adding `description` to `planned_trainings`; update `src/types/database.ts`.
 
-In `ReminderDialog`, mode `custom`, add three chips above the Dag row:
+## Notes page
 
-- **Vandaag**: sets the reminder day to today.
-- **Morgen**: sets it to tomorrow.
-- **Op de dag zelf**: sets it to the due date; disabled when the todo has no due date.
-- The chip matching the current reminder day shows as selected. The calendar row and the time field stay; the chips only set the day.
+High priority. Standalone notes, separate from the notes inside todos.
 
-### 4. Notes formatting
+- Entry under Meer. Title plus markdown body, rendered and edited like todo notes (`MarkdownView`, `noteType.ts`). Sorted by last edited.
+- A favourites section above the rest (a flag on the note). Delete asks through a custom `Dialog`.
+- Back saves like the todo screen: a pristine new note closes silently; an empty title with content, or a failed save, blocks Back with a message. Delete is a trash icon for existing notes.
+- Not in the first release: search, pinning, folders, tags.
+- Migration and `database.ts` update.
 
-- In the read view, bullets and numbered lists get a hanging indent (the editor shows each line as typed, with its `- ` marker): the marker aligns with the first text line, about 8px from the text; wrapped lines align under the text, not under the marker; the list is indented about 16px and each nesting level another 16px.
-- Sizes (`noteType.ts`):
+## Notion notes import
 
-| Style | Now | New |
-| ----- | --- | --- |
-| Body  | 16  | 18  |
-| `#`   | 20  | 28  |
-| `##`  | 18  | 22  |
-| `###` | 16  | 20  |
-
-- Headings stay bold.
-- `#` gets equal space above and below (12px each; the first line has no space above). `##` and `###` keep today's spacing.
-
-### 5. Privé/Werk switch
-
-- The accent fill slides between Privé and Werk when you tap (segmented-control style). One animated indicator replaces the per-half fill; keep the near-square corners.
-- Taps still override the agenda-based automatic choice as they do now.
-
-## Navigation bar (not yet specified)
-
-- Press feedback on the tab buttons runs down below the bar. Make it smaller and clip it at the bottom edge of the bar.
-- The feedback should grow from the centre of the button; now it seems to appear from the left, which makes it look skewed.
-
-## Dashboard (not yet specified)
-
-- Navigate to the next day on the dashboard.
-- Write the day in full ("Dinsdag 22 december"); show only the week number at the end of the screen.
-
-## Other (not yet specified)
-
-- Trainingen en plannen: make the Sport section a dropdown showing the sport's icon and name. Change the placeholder to "Geef je training een naam...".
-- Allow a description on a training.
-- The notes page has high priority. Also try to import notes from Notion.
+- Source: the Notes Database export in `assets/exports/notion/notes/` (gitignored). A script like `scripts/import_notion_todos.ts` reads it. Idempotent via title + path + created date.
+- The current export holds only the database properties: two identical CSVs of 96 rows (95 notes and one empty title, no duplicate titles) with the columns `Note`, `Created Date`, `Date`, `Last Modified`, `Status`, `Tag`, `Type` and `Work/Private`. There are no page bodies, so importing it would give empty notes.
+- Needed: re-export the Notes Database (or its parent page) from Notion as Markdown & CSV, with Include subpages on and Export type Everything. That gives one `.md` per note.
+- Nested pages are flattened into separate notes titled "Parent / Child". Images and attachments are dropped and counted in the script output.
+- Created Date and Last Modified become the note's timestamps.
+- Open: what to do with the Notion properties (Type, Status including Archived, Tag, Work/Private). Proposal: drop Type and Tag, skip the empty-title row, and decide on Archived and Work/Private.
