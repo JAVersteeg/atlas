@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { palette } from '@/theme/palette';
 
 interface ScreenProps {
@@ -17,12 +18,17 @@ interface ScreenProps {
   headerCenter?: React.ReactNode;
   /** Pinned under the scrolling content, e.g. a save button. */
   footer?: React.ReactNode;
-  /** Extra scroll room under the content, so the last line can rise above the keyboard. */
+  /** Scroll room under the content as tall as the keyboard, so the last line can rise above it. */
   roomBelow?: boolean;
   /** Pulling the content down calls this; the spinner shows until it resolves. */
   onRefresh?: () => Promise<void>;
   children: React.ReactNode;
 }
+
+const BOTTOM_PADDING = 32;
+
+/** On top of the keyboard's height, so the last line clears it with room to spare. */
+const KEYBOARD_CLEARANCE = 96;
 
 /** A page: the shared header, and scrolling content below it. */
 export function Screen({
@@ -37,6 +43,7 @@ export function Screen({
   children,
 }: ScreenProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const keyboardHeight = useKeyboardHeight();
 
   async function refresh() {
     if (!onRefresh) return;
@@ -58,7 +65,10 @@ export function Screen({
         center={headerCenter}
       />
       <ScrollView
-        contentContainerClassName={`gap-4 px-4 pt-2 ${roomBelow ? 'pb-72' : 'pb-8'}`}
+        contentContainerClassName="gap-4 px-4 pt-2"
+        contentContainerStyle={{
+          paddingBottom: roomBelow ? keyboardHeight + KEYBOARD_CLEARANCE : BOTTOM_PADDING,
+        }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (

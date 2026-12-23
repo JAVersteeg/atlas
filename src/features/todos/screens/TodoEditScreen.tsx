@@ -173,6 +173,7 @@ function TodoForm({
           autoFocus={isNew}
           multiline
         />
+        <ContextRow value={values.context} onChange={(context) => set({ context })} />
         {lists.length > 1 ? (
           <SettingRow
             label="Lijst"
@@ -180,7 +181,6 @@ function TodoForm({
             onPress={() => setPicker('list')}
           />
         ) : null}
-        <ContextRow value={values.context} onChange={(context) => set({ context })} />
         <SettingRow
           label="Datum"
           value={values.dueDate ? dueLabel(values.dueDate, today) : 'Geen'}
