@@ -74,6 +74,7 @@ describe('buildDaySchedule', () => {
         },
       ],
       todos: [],
+      day: TODAY,
       today: TODAY,
       now: NOW,
     });
@@ -104,14 +105,13 @@ describe('buildDaySchedule', () => {
         todo('later', '2026-11-30'),
         todo('undated', null),
       ],
+      day: TODAY,
       today: TODAY,
       now: NOW,
     });
     const ids = day.agenda.map((item) => (item.type === 'event' ? item.id : item.todo.id));
     expect(ids).toEqual(['rent', 'run', 'plants', 'lunch', 'parcel', 'gift']);
     expect(day.nowIndex).toBe(3);
-    expect(day.openCount).toBe(4);
-    expect(day.overdueCount).toBe(1);
     expect(day.todoMarks).toEqual([8.5, 17.5]);
     expect(day.agenda[1]).toMatchObject({ type: 'event', isPast: true });
   });
@@ -123,11 +123,11 @@ describe('buildDaySchedule', () => {
         todo('today', TODAY, { completed_at: '2026-11-27T08:00:00+01:00' }),
         todo('yesterday', '2026-11-26', { completed_at: '2026-11-26T20:00:00+01:00' }),
       ],
+      day: TODAY,
       today: TODAY,
       now: NOW,
     });
     expect(day.agenda).toHaveLength(1);
-    expect(day.openCount).toBe(0);
   });
 
   it('turns all-day events into notes for the days they cover', () => {
@@ -140,6 +140,7 @@ describe('buildDaySchedule', () => {
         { ...allDay('holiday', TODAY, '2026-11-28'), color: '#16a765' },
       ],
       todos: [],
+      day: TODAY,
       today: TODAY,
       now: NOW,
     });
@@ -148,5 +149,33 @@ describe('buildDaySchedule', () => {
       { id: 'oma', title: '🎉 Oma', isBirthday: true },
       { id: 'holiday', title: 'holiday', isBirthday: false },
     ]);
+  });
+
+  it("shows only that day's own items on a later day, without a now line", () => {
+    const day = buildDaySchedule({
+      events: [
+        timed('lunch', '2026-11-27T12:30:00', '2026-11-27T13:15:00', PURPLE),
+        timed('ride', '2026-11-30T10:00:00', '2026-11-30T12:00:00', GREEN),
+        allDay('oma', '2026-11-30', '2026-12-01', 'birthday'),
+      ],
+      todos: [
+        todo('rent', '2026-11-26'),
+        todo('gift', TODAY),
+        todo('later', '2026-11-30', { remind_at: '2026-11-30T09:00:00+01:00' }),
+        todo('mistap', '2026-11-30', { completed_at: '2026-11-27T08:00:00+01:00' }),
+      ],
+      day: '2026-11-30',
+      today: TODAY,
+      now: NOW,
+    });
+    const ids = day.agenda.map((item) => (item.type === 'event' ? item.id : item.todo.id));
+    expect(ids).toEqual(['later', 'ride', 'mistap']);
+    expect(day.nowIndex).toBeNull();
+    expect(day.todoMarks).toEqual([9]);
+    expect(day.blocks.map((block) => block.id)).toEqual(['ride']);
+    expect(day.notes.map((note) => note.id)).toEqual(['oma']);
+    expect(day.agenda.every((item) => (item.type === 'todo' ? !item.overdue : !item.isPast))).toBe(
+      true,
+    );
   });
 });

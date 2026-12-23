@@ -97,13 +97,13 @@ export function RestTimer({ onClose }: RestTimerProps) {
       >
         {isPaused ? (
           <Play
-            size={20}
+            size={18}
             color={palette.accent.DEFAULT}
             fill={palette.accent.DEFAULT}
-            strokeWidth={2}
+            strokeWidth={1.5}
           />
         ) : (
-          <Pause size={20} color={palette.ink.muted} strokeWidth={2} />
+          <Pause size={18} color={palette.ink.muted} strokeWidth={1.5} />
         )}
       </Pressable>
       <Pressable
@@ -112,7 +112,7 @@ export function RestTimer({ onClose }: RestTimerProps) {
         onPress={restart}
         className="h-10 w-10 items-center justify-center rounded"
       >
-        <RotateCcw size={20} color={palette.ink.muted} strokeWidth={2} />
+        <RotateCcw size={18} color={palette.ink.muted} strokeWidth={1.5} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -120,7 +120,7 @@ export function RestTimer({ onClose }: RestTimerProps) {
         onPress={onClose}
         className="h-10 w-10 items-center justify-center rounded"
       >
-        <X size={20} color={palette.ink.muted} strokeWidth={2} />
+        <X size={18} color={palette.ink.muted} strokeWidth={1.5} />
       </Pressable>
     </View>
   );

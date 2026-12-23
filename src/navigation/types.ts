@@ -1,5 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { TodoContext } from '@/features/todos/todoForm';
+
 export type RootTabParamList = {
   'E-mail': undefined;
   Gewoontes: undefined;
@@ -13,6 +15,10 @@ export type RootStackParamList = {
   Fitness: undefined;
   Activiteiten: undefined;
   Trainingen: undefined;
+  Notities: undefined;
+  Backlog: undefined;
+  /** `context` labels a new note. */
+  NoteEdit: { noteId?: string; context?: TodoContext };
   TodoEdit: { todoId?: string; listId?: string; dueDate?: string };
   TodoLists: undefined;
   EmailMessage: { messageId: string };

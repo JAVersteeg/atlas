@@ -2,14 +2,17 @@ import { Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
 import { RestTimer } from '@/features/fitness/components/RestTimer';
 import { SetRow } from '@/features/fitness/components/SetRow';
 import { Stepper } from '@/features/fitness/components/Stepper';
+import { WeightRuler } from '@/features/fitness/components/WeightRuler';
 import {
   formatDuration,
   formatStepperKg,
+  lastTopWeight,
   parseKg,
   parseReps,
   parseTimeInput,
@@ -38,7 +41,7 @@ interface LogPanelProps {
   onSaveNote: (text: string) => void;
 }
 
-/** The Loggen tab: steppers, save/clear (or update/delete for a tapped set), the day's sets. */
+/** The Log tab: steppers, save/clear (or update/delete for a tapped set), the day's sets. */
 export function LogPanel({
   exercise,
   day,
@@ -58,6 +61,7 @@ export function LogPanel({
   const [showWeight, setShowWeight] = useState(!exercise.bodyweight || values.weightKg > 0);
   const [noteText, setNoteText] = useState(note);
   const daySets = useMemo(() => sets.filter((set) => set.day === day), [sets, day]);
+  const lastWeight = useMemo(() => lastTopWeight(sets, day), [sets, day]);
   const update = (patch: Partial<SetValues>) =>
     setValues((previous) => ({ ...previous, ...patch }));
 
@@ -97,29 +101,34 @@ export function LogPanel({
       hitSlop={12}
       className="flex-row items-center gap-1 active:opacity-50"
     >
-      <Plus size={16} color={palette.accent.DEFAULT} strokeWidth={2.5} />
-      <Text className="text-sm font-semibold text-accent">gewicht</Text>
+      <Plus size={14} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+      <Text className="text-xs text-accent-softFg">gewicht</Text>
     </Pressable>
   );
 
   return (
     <ScrollView
-      contentContainerClassName="gap-6 px-4 pb-10 pt-5"
+      contentContainerClassName="gap-6 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >
       {isTimerOpen ? <RestTimer onClose={onCloseTimer} /> : null}
 
       {showWeight ? (
-        <Stepper
-          label={exercise.bodyweight ? 'Extra gewicht (kg)' : 'Gewicht (kg)'}
-          value={values.weightKg}
-          step={exercise.weight_step}
-          min={0}
-          format={formatStepperKg}
-          parse={parseKg}
-          keyboardType="decimal-pad"
-          onChange={(weightKg) => update({ weightKg })}
-        />
+        <View className="gap-3">
+          <Stepper
+            label={exercise.bodyweight ? 'Extra gewicht' : 'Gewicht'}
+            unit="kg"
+            aside={lastWeight === null ? undefined : `vorige keer ${formatStepperKg(lastWeight)}`}
+            value={values.weightKg}
+            step={exercise.weight_step}
+            min={0}
+            format={formatStepperKg}
+            parse={parseKg}
+            keyboardType="decimal-pad"
+            onChange={(weightKg) => update({ weightKg })}
+          />
+          <WeightRuler value={values.weightKg} last={lastWeight} />
+        </View>
       ) : null}
 
       {exercise.kind === 'time' ? (
@@ -137,6 +146,7 @@ export function LogPanel({
       ) : (
         <Stepper
           label="Herhalingen"
+          unit="reps"
           value={values.reps}
           step={1}
           min={1}
@@ -149,55 +159,50 @@ export function LogPanel({
       )}
 
       <View className="flex-row gap-3">
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          label={selectedId ? 'Bijwerken' : 'Opslaan'}
           disabled={isSaving}
           onPress={() => void primary()}
-          className={`h-12 flex-1 items-center justify-center rounded bg-accent active:bg-accent-strong ${isSaving ? 'opacity-60' : ''}`}
-        >
-          <Text className="font-semibold text-accent-fg">
-            {selectedId ? 'Bijwerken' : 'Opslaan'}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+          className="flex-1"
+        />
+        <Button
+          label={selectedId ? 'Verwijderen' : 'Wissen'}
+          variant={selectedId ? 'danger' : 'quiet'}
           disabled={isSaving}
           onPress={() => void secondary()}
-          className={`h-12 flex-1 items-center justify-center rounded border ${selectedId ? 'border-danger-line' : 'border-accent'}`}
-        >
-          <Text className={`font-semibold ${selectedId ? 'text-danger-softFg' : 'text-accent'}`}>
-            {selectedId ? 'Verwijderen' : 'Wissen'}
-          </Text>
-        </Pressable>
+          className="flex-1"
+        />
       </View>
 
-      {daySets.length > 0 ? (
-        <View>
-          {daySets.map((set, index) => (
-            <SetRow
-              key={set.id}
-              number={index + 1}
-              set={set}
-              bodyweight={exercise.bodyweight}
-              isRecord={records.has(set.id)}
-              isSelected={set.id === selectedId}
-              onPress={select}
-            />
-          ))}
-        </View>
-      ) : (
-        <Caption className="text-center">Nog geen sets op deze dag.</Caption>
-      )}
+      <View>
+        {daySets.length > 0 ? (
+          <View>
+            {daySets.map((set, index) => (
+              <SetRow
+                key={set.id}
+                number={index + 1}
+                set={set}
+                bodyweight={exercise.bodyweight}
+                isRecord={records.has(set.id)}
+                isSelected={set.id === selectedId}
+                onPress={select}
+              />
+            ))}
+          </View>
+        ) : (
+          <Caption className="pb-3">Nog geen sets op deze dag.</Caption>
+        )}
 
-      <TextInput
-        value={noteText}
-        onChangeText={setNoteText}
-        onBlur={() => onSaveNote(noteText)}
-        multiline
-        placeholder="Notitie…"
-        placeholderTextColor={palette.ink.subtle}
-        className="min-h-11 rounded border border-line bg-surface-muted px-3 py-2 font-sans text-base text-ink"
-      />
+        <TextInput
+          value={noteText}
+          onChangeText={setNoteText}
+          onBlur={() => onSaveNote(noteText)}
+          multiline
+          placeholder="Notitie toevoegen"
+          placeholderTextColor={palette.ink.subtle}
+          className="min-h-[46px] border-t border-line px-0 py-3 font-sans text-base text-ink"
+        />
+      </View>
     </ScrollView>
   );
 }

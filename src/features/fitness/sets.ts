@@ -17,12 +17,7 @@ export interface SetValues {
 
 const DEFAULTS: SetValues = { weightKg: 0, reps: 10, seconds: 60 };
 
-/** A weight in a list: always one decimal, Dutch comma ("62,5", "10,0"). */
-export function formatKg(kg: number): string {
-  return kg.toFixed(1).replace('.', ',');
-}
-
-/** A weight in a stepper: no trailing zeros ("10", "62,5", "1,25"). */
+/** A weight, without trailing zeros ("10", "62,5", "1,25"). */
 export function formatStepperKg(kg: number): string {
   return String(Math.round(kg * 100) / 100).replace('.', ',');
 }
@@ -64,12 +59,12 @@ export function stepValue(value: number, step: number, direction: 1 | -1): numbe
 }
 
 /**
- * The weight column of a set row. Bodyweight exercises log the added weight: "+10,0 kg", and
- * nothing at all for bodyweight alone.
+ * The weight of a set row. Bodyweight exercises log the added weight: "+10", and null for
+ * bodyweight alone.
  */
-export function weightLabel(kg: number, bodyweight: boolean): { value: string; unit: string } {
-  if (!bodyweight) return { value: formatKg(kg), unit: 'kg' };
-  return kg > 0 ? { value: `+${formatKg(kg)}`, unit: 'kg' } : { value: '', unit: '' };
+export function setWeight(kg: number, bodyweight: boolean): string | null {
+  if (!bodyweight) return formatStepperKg(kg);
+  return kg > 0 ? `+${formatStepperKg(kg)}` : null;
 }
 
 /** Oldest first, by day and then by order within the day. */
@@ -95,6 +90,14 @@ export function prefill(sets: readonly ExerciseSet[], day: string): SetValues {
   if (before.length === 0) return DEFAULTS;
   const previousDay = before[before.length - 1].day;
   return fromSet(before.find((set) => set.day === previousDay) ?? before[0]);
+}
+
+/** The heaviest weight of the last session before `day`; null without one. */
+export function lastTopWeight(sets: readonly ExerciseSet[], day: string): number | null {
+  const before = sets.filter((set) => set.day < day);
+  if (before.length === 0) return null;
+  const lastDay = before[before.length - 1].day;
+  return Math.max(...before.filter((set) => set.day === lastDay).map((set) => set.weight_kg));
 }
 
 /** The position for a new set on `day`: after the day's highest. */

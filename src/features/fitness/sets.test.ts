@@ -4,16 +4,16 @@ import { recordSetIds } from '@/features/fitness/records';
 import {
   dayLabel,
   formatDuration,
-  formatKg,
   formatStepperKg,
   groupByDay,
+  lastTopWeight,
   nextPosition,
   parseKg,
   parseReps,
   parseTimeInput,
   prefill,
+  setWeight,
   stepValue,
-  weightLabel,
   type ExerciseSet,
 } from '@/features/fitness/sets';
 
@@ -30,8 +30,6 @@ function set(
 
 describe('formatting', () => {
   it('formats weights and durations the Dutch way', () => {
-    expect(formatKg(62.5)).toBe('62,5');
-    expect(formatKg(10)).toBe('10,0');
     expect(formatStepperKg(10)).toBe('10');
     expect(formatStepperKg(1.25)).toBe('1,25');
     expect(formatDuration(150)).toBe('2:30');
@@ -39,9 +37,10 @@ describe('formatting', () => {
   });
 
   it('shows only the added weight for bodyweight sets', () => {
-    expect(weightLabel(0, true)).toEqual({ value: '', unit: '' });
-    expect(weightLabel(10, true)).toEqual({ value: '+10,0', unit: 'kg' });
-    expect(weightLabel(0, false)).toEqual({ value: '0,0', unit: 'kg' });
+    expect(setWeight(0, true)).toBeNull();
+    expect(setWeight(10, true)).toBe('+10');
+    expect(setWeight(0, false)).toBe('0');
+    expect(setWeight(62.5, false)).toBe('62,5');
   });
 
   it('labels days relative to today', () => {
@@ -90,6 +89,12 @@ describe('prefill', () => {
 
   it('else defaults', () => {
     expect(prefill(history, '2026-11-01')).toEqual({ weightKg: 0, reps: 10, seconds: 60 });
+  });
+
+  it('finds the heaviest weight of the session before', () => {
+    expect(lastTopWeight(history, '2026-11-24')).toBe(55);
+    expect(lastTopWeight(history, '2026-11-28')).toBe(62.5);
+    expect(lastTopWeight(history, '2026-11-20')).toBeNull();
   });
 
   it('numbers a new set after the highest of the day', () => {

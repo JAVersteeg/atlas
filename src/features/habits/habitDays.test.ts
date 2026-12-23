@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatValue, parseValue, recentDays, withDay } from '@/features/habits/habitDays';
+import {
+  formatValue,
+  monthCounts,
+  parseValue,
+  recentDays,
+  withDay,
+} from '@/features/habits/habitDays';
 
 describe('recentDays', () => {
   it('starts on today, newest first, with Dutch weekdays', () => {
@@ -43,5 +49,17 @@ describe('parseValue', () => {
     expect(parseValue('')).toBeNull();
     expect(parseValue('-3')).toBeNull();
     expect(parseValue('abc')).toBeNull();
+  });
+});
+
+describe('monthCounts', () => {
+  it('counts the habits done on each day of the month up to today', () => {
+    const a = new Map([
+      ['2026-11-30', null],
+      ['2026-12-01', null],
+      ['2026-12-03', 4],
+    ]);
+    const b = new Map([['2026-12-03', null]]);
+    expect(monthCounts([a, b, undefined], '2026-12-03')).toEqual([1, 0, 2]);
   });
 });

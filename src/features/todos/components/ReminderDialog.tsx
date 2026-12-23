@@ -1,11 +1,12 @@
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Dialog } from '@/components/Dialog';
+import { OptionRow } from '@/components/OptionRow';
 import { Text } from '@/components/Text';
-import { Caption } from '@/components/Typography';
+import { Caption, SectionTitle } from '@/components/Typography';
 import { DatePickerDialog } from '@/features/todos/components/DatePickerDialog';
 import { TimeField } from '@/features/todos/components/TimeField';
 import { dueLabel } from '@/features/todos/dueLabel';
@@ -15,7 +16,6 @@ import {
   type ReminderMode,
   type TodoFormValues,
 } from '@/features/todos/todoForm';
-import { palette } from '@/theme/palette';
 
 type ReminderValues = Pick<
   TodoFormValues,
@@ -51,29 +51,16 @@ export function ReminderDialog({ values, today, onChange, onClose }: ReminderDia
 
   return (
     <Dialog onClose={onClose}>
-      <Text className="font-engraved text-lg font-normal">Herinnering</Text>
+      <SectionTitle>Herinnering</SectionTitle>
       <View>
-        {CHOICES.map(({ mode, label }) => {
-          const selected = values.reminderMode === mode;
-          return (
-            <Pressable
-              key={mode}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => choose(mode)}
-              className="min-h-12 flex-row items-center gap-2.5 border-t border-line py-2.5 active:bg-line"
-            >
-              <Text
-                className={`flex-1 font-geo text-base font-normal ${selected ? 'text-ink' : 'text-ink-muted'}`}
-              >
-                {label}
-              </Text>
-              {selected ? (
-                <Check size={16} color={palette.accent.DEFAULT} strokeWidth={2.5} />
-              ) : null}
-            </Pressable>
-          );
-        })}
+        {CHOICES.map(({ mode, label }) => (
+          <OptionRow
+            key={mode}
+            label={label}
+            selected={values.reminderMode === mode}
+            onPress={() => choose(mode)}
+          />
+        ))}
       </View>
       {values.reminderMode === 'auto' && !values.dueDate ? (
         <Caption>Kies een einddatum om op die dag een herinnering te krijgen.</Caption>
@@ -95,10 +82,10 @@ export function ReminderDialog({ values, today, onChange, onClose }: ReminderDia
             accessibilityRole="button"
             accessibilityLabel="Kies een dag"
             onPress={() => setDayPickerOpen(true)}
-            className="min-h-12 flex-row items-center gap-2.5 border-y border-accent-softLine py-2.5 active:bg-line"
+            className="min-h-12 flex-row items-center gap-2.5 border-y border-line py-2.5 active:bg-line"
           >
-            <Text className="w-16 font-engraved text-sm font-normal text-ink-muted">Dag</Text>
-            <Text className="flex-1 font-geo text-base font-normal">
+            <Text className="w-16 font-display text-sm text-ink-muted">Dag</Text>
+            <Text className="flex-1 text-base">
               {values.reminderDate ? dueLabel(values.reminderDate, today) : 'Kies een dag'}
             </Text>
           </Pressable>
@@ -107,13 +94,7 @@ export function ReminderDialog({ values, today, onChange, onClose }: ReminderDia
             value={values.reminderTime}
             onChange={(reminderTime) => onChange({ reminderTime })}
           />
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            className="h-12 items-center justify-center rounded bg-accent"
-          >
-            <Text className="font-semibold text-accent-fg">Klaar</Text>
-          </Pressable>
+          <Button label="Klaar" onPress={onClose} />
         </View>
       ) : null}
       {dayPickerOpen ? (

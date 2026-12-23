@@ -1,8 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Settings2, Timer } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { HeaderButton } from '@/components/HeaderButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Caption } from '@/components/Typography';
@@ -19,8 +20,8 @@ type ExerciseScreenProps = NativeStackScreenProps<RootStackParamList, 'Exercise'
 type Tab = 'log' | 'history';
 
 const TABS: readonly { value: Tab; label: string }[] = [
-  { value: 'log', label: 'Loggen' },
-  { value: 'history', label: 'Geschiedenis' },
+  { value: 'log', label: 'Log' },
+  { value: 'history', label: 'Historie' },
 ];
 
 /** One exercise on one day: log sets (FitNotes' Track screen) or browse its history. */
@@ -42,30 +43,26 @@ export function ExerciseScreen({ navigation, route }: ExerciseScreenProps) {
         onBack={navigation.goBack}
         actions={
           <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Rusttimer"
+            <HeaderButton
+              icon={Timer}
+              label="Rusttimer"
               onPress={() => {
                 setTab('log');
                 setIsTimerOpen((open) => !open);
               }}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Timer size={22} color={palette.white} strokeWidth={2} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Oefening bewerken"
+            />
+            <HeaderButton
+              icon={Settings2}
+              label="Oefening bewerken"
               onPress={() => setIsEditing(true)}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Settings2 size={22} color={palette.white} strokeWidth={2} />
-            </Pressable>
+            />
           </>
         }
       />
-      <SegmentedControl options={TABS} value={tab} onChange={setTab} />
-      {error ? <Caption className="px-4 pt-3 text-danger-softFg">{error}</Caption> : null}
+      <View className="px-5">
+        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+      </View>
+      {error ? <Caption className="px-5 pt-3 text-danger-softFg">{error}</Caption> : null}
       {isLoading ? (
         <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
       ) : !exercise ? null : tab === 'log' ? (

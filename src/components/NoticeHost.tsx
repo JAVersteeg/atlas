@@ -28,7 +28,7 @@ export function NoticeHost() {
           onPress={close}
           className="h-11 justify-center rounded bg-accent px-5"
         >
-          <Text className="font-semibold text-accent-fg">OK</Text>
+          <Text className="font-medium text-accent-fg">OK</Text>
         </Pressable>
       </View>
     </Dialog>

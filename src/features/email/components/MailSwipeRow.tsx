@@ -43,14 +43,14 @@ export function MailSwipeRow({ children, onDelete, onArchive }: MailSwipeRowProp
       rightThreshold={96}
       renderLeftActions={(progress) => (
         <SwipePanel progress={progress} className="items-center justify-center bg-danger">
-          <Trash2 size={22} color={palette.white} strokeWidth={2} />
+          <Trash2 size={22} color={palette.white} strokeWidth={1.5} />
         </SwipePanel>
       )}
       renderRightActions={
         onArchive
           ? (progress) => (
               <SwipePanel progress={progress} className="items-center justify-center bg-success">
-                <Archive size={22} color={palette.white} strokeWidth={2} />
+                <Archive size={22} color={palette.white} strokeWidth={1.5} />
               </SwipePanel>
             )
           : undefined
@@ -62,7 +62,7 @@ export function MailSwipeRow({ children, onDelete, onArchive }: MailSwipeRowProp
       }}
     >
       {/* Opaque, so the action panels behind the row stay hidden until it is dragged aside. */}
-      <View className="bg-surface-muted">{children}</View>
+      <View className="bg-surface">{children}</View>
     </ReanimatedSwipeable>
   );
 }

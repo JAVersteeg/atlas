@@ -10,8 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components/Text';
-import { Caption } from '@/components/Typography';
-import { dueLabel } from '@/features/todos/dueLabel';
+import { rowDay } from '@/features/todos/dueLabel';
 import type { Todo } from '@/features/todos/todoForm';
 import { palette } from '@/theme/palette';
 
@@ -22,18 +21,15 @@ interface TodoRowProps {
   listName: string | null;
   onToggle: (todoId: string, done: boolean) => void;
   onOpen: (todoId: string) => void;
-  /** The last row of its group has no divider under it. */
-  isLast?: boolean;
 }
 
-/** One todo: a check-off box, the title, and its due day, list and reminder. */
+/** One todo: its day or time, the title with its list and a bell, and a circle to check it off. */
 export const TodoRow = memo(function TodoRow({
   todo,
   today,
   listName,
   onToggle,
   onOpen,
-  isLast = false,
 }: TodoRowProps) {
   const done = todo.completed_at !== null;
   const unread = todo.opened_at === null && !done;
@@ -52,53 +48,52 @@ export const TodoRow = memo(function TodoRow({
   }, [done, pop, dim]);
   const boxStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
-  const meta = [todo.due_date ? dueLabel(todo.due_date, today) : null, listName].filter(Boolean);
 
   return (
-    <View className={`flex-row items-center ${isLast ? '' : 'border-b border-line'}`}>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: done }}
-        accessibilityLabel={todo.title}
-        onPress={() => onToggle(todo.id, !done)}
-        className="h-12 w-12 items-center justify-center"
-      >
-        <Animated.View
-          className={`h-6 w-6 items-center justify-center rounded-sm border-2 ${done ? 'border-accent bg-accent' : 'border-ink-subtle'}`}
-          style={boxStyle}
-        >
-          {done ? <Check size={16} color={palette.accent.fg} strokeWidth={3} /> : null}
-        </Animated.View>
-      </Pressable>
+    <View className="flex-row items-center border-b border-line">
       <Pressable
         accessibilityRole="button"
         onPress={() => onOpen(todo.id)}
-        className="min-h-12 flex-1 justify-center py-2 pr-4"
+        className="flex-1 active:opacity-60"
       >
-        <Animated.View style={dimStyle}>
-          <View className="flex-row items-center gap-2">
+        <Animated.View className="min-h-[38px] flex-row items-center gap-3 py-1" style={dimStyle}>
+          <Text
+            className={`w-12 font-display text-sm ${overdue ? 'text-danger-softFg' : 'text-ink-muted'}`}
+          >
+            {rowDay(todo, today)}
+          </Text>
+          <View className="flex-1 flex-row items-center gap-2">
             {unread ? (
-              <View accessibilityLabel="Ongelezen" className="h-2.5 w-2.5 rounded-full bg-accent" />
+              <View
+                accessibilityLabel="Ongelezen"
+                className="ml-px h-[6px] w-[6px] rotate-45 bg-accent"
+              />
             ) : null}
             <Text
-              className={`flex-1 text-base ${done ? 'text-ink-muted line-through' : ''}`}
+              className={`flex-1 ${done ? 'text-ink-muted line-through' : ''}`}
               numberOfLines={2}
             >
               {todo.title}
             </Text>
           </View>
-          {meta.length > 0 || todo.remind_at ? (
-            <View className="flex-row items-center gap-1.5">
-              {meta.length > 0 ? (
-                <Caption className={`text-xs ${overdue ? 'text-danger-softFg' : ''}`}>
-                  {meta.join(' · ')}
-                </Caption>
-              ) : null}
-              {todo.remind_at && !done ? (
-                <Bell size={12} color={palette.ink.subtle} strokeWidth={2} />
-              ) : null}
-            </View>
+          {listName ? <Text className="text-xs text-ink-subtle">{listName}</Text> : null}
+          {todo.remind_at && !done ? (
+            <Bell size={13} color={palette.ink.subtle} strokeWidth={1.5} />
           ) : null}
+        </Animated.View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={todo.title}
+        onPress={() => onToggle(todo.id, !done)}
+        className="-mr-3 w-11 items-center justify-center self-stretch"
+      >
+        <Animated.View
+          className={`h-[18px] w-[18px] items-center justify-center rounded-full border ${done ? 'border-accent bg-accent' : 'border-ink-faint'}`}
+          style={boxStyle}
+        >
+          {done ? <Check size={12} color={palette.accent.fg} strokeWidth={3} /> : null}
         </Animated.View>
       </Pressable>
     </View>

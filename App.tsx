@@ -32,11 +32,8 @@ export default function App() {
   const [navigationReady, setNavigationReady] = useState(false);
   useNotificationTap(navigationReady);
 
-  // Inter is a variable font, so every weight class lands on a real weight. Bitter registers
-  // natively per weight through the expo-font plugin in app.json. Marcellus and Jost (variable)
-  // are the dashboard's faces.
+  // Jost is a variable font, so every weight class lands on a real weight; Marcellus has one weight.
   const [fontsLoaded] = useFonts({
-    Inter: require('./assets/fonts/InterVariable.ttf'),
     Marcellus: require('./assets/fonts/Marcellus-Regular.ttf'),
     Jost: require('./assets/fonts/JostVariable.ttf'),
   });

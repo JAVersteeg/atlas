@@ -1,119 +1,45 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCheck, Folder, ListFilter, ListTodo, Plus } from 'lucide-react-native';
+import {
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  ListFilter,
+  ListTodo,
+  Mail,
+  Plus,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
-import Animated, {
-  FadeOut,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { DropdownMenu } from '@/components/DropdownMenu';
 import { EmptyState } from '@/components/EmptyState';
+import { HeaderButton } from '@/components/HeaderButton';
 import { Screen } from '@/components/Screen';
-import { SectionBand } from '@/components/SectionBand';
+import { SectionHeader } from '@/components/SectionHeader';
 import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
-import { useCalendarEvents } from '@/features/calendar/hooks/useCalendarEvents';
+import { ContextToggle } from '@/features/todos/components/ContextToggle';
 import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { SuggestionRow } from '@/features/todos/components/SuggestionRow';
+import { TodoHorizon } from '@/features/todos/components/TodoHorizon';
 import { TodoRow } from '@/features/todos/components/TodoRow';
+import { useContextFilter } from '@/features/todos/hooks/useContextFilter';
 import { type TodoList, useTodoLists } from '@/features/todos/hooks/useTodoLists';
 import { useTodoSettings } from '@/features/todos/hooks/useTodoSettings';
 import { type TodoSuggestion, useTodoSuggestions } from '@/features/todos/hooks/useTodoSuggestions';
 import { useTodos } from '@/features/todos/hooks/useTodos';
-import {
-  buildPayload,
-  emptyForm,
-  TODO_CONTEXT_LABELS,
-  todoContext,
-  type Todo,
-  type TodoContext,
-} from '@/features/todos/todoForm';
+import { buildPayload, emptyForm, todoContext, type Todo } from '@/features/todos/todoForm';
 import { LIST_GENERAL, LIST_SOMEDAY } from '@/features/todos/notionImport';
 import { groupTodos } from '@/features/todos/todoGroups';
-import { autoTodoContext } from '@/features/todos/workContext';
-import { useNow } from '@/hooks/useNow';
 import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
-// Overdue reads red, today gold; the other groups keep the band's default.
-const TITLE_COLOURS: Partial<Record<string, string>> = {
-  overdue: 'text-danger',
-  today: 'text-accent',
-};
-
-interface HeaderButtonProps {
-  label: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}
-
-function HeaderButton({ label, onPress, children }: HeaderButtonProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="h-11 w-11 items-center justify-center"
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-interface ContextToggleProps {
-  value: TodoContext;
-  onChange: (context: TodoContext) => void;
-}
-
 /** How long a checked-off todo stays in place, as done, before it leaves its group. */
 const CHECK_OFF_PAUSE_MS = 700;
-
-const CONTEXTS = ['private', 'work'] as const;
-
-/** Each half of the toggle; the fill slides by this much. */
-const TOGGLE_HALF_PX = 64;
-
-/** Privé | Werk in the header: which todos the screen shows. The fill slides between the halves. */
-function ContextToggle({ value, onChange }: ContextToggleProps) {
-  const offset = useSharedValue(CONTEXTS.indexOf(value) * TOGGLE_HALF_PX);
-  useEffect(() => {
-    offset.value = withTiming(CONTEXTS.indexOf(value) * TOGGLE_HALF_PX, { duration: 200 });
-  }, [offset, value]);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }));
-
-  return (
-    <View className="h-8 flex-row overflow-hidden rounded border border-line">
-      <Animated.View
-        className="absolute inset-y-0 left-0 bg-accent-soft"
-        style={[{ width: TOGGLE_HALF_PX }, fill]}
-      />
-      {CONTEXTS.map((context) => {
-        const selected = value === context;
-        return (
-          <Pressable
-            key={context}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(context)}
-            hitSlop={{ top: 6, bottom: 6 }}
-            className="items-center justify-center"
-            style={{ width: TOGGLE_HALF_PX }}
-          >
-            <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
-              {TODO_CONTEXT_LABELS[context]}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 /** Open todos grouped by due day, with a quick-add field and a list filter beside it. */
 export function TodosScreen() {
@@ -126,20 +52,13 @@ export function TodosScreen() {
   const { reload: reloadLists } = listState;
   const { reload: reloadSuggestions } = suggestionState;
   const { lastListId: listFilter, reload: reloadSettings, selectList } = useTodoSettings();
-  const now = useNow();
-  const { events } = useCalendarEvents(today, 1);
-  const autoContext = autoTodoContext(events, now);
-  // A tap on the toggle overrides the agenda until work next starts or ends.
-  const [override, setOverride] = useState<{ context: TodoContext; auto: TodoContext } | null>(
-    null,
-  );
-  const contextFilter = override && override.auto === autoContext ? override.context : autoContext;
+  const [contextFilter, changeContext] = useContextFilter(today);
   const [draft, setDraft] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [pickingList, setPickingList] = useState(false);
-  // Sections that fold away; the far-off "later" starts folded.
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(['later']));
+  // Sections that fold away; the far-off "later" and the mail's suggestions start folded.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set(['later', 'mail']));
 
   // Edits happen on stacked screens, so reload whenever this one comes back into view.
   useFocusEffect(
@@ -203,6 +122,7 @@ export function TodosScreen() {
       ),
     [visible, justDone, today],
   );
+  const open = useMemo(() => visible.filter((todo) => todo.completed_at === null), [visible]);
   const completed = useMemo(
     () =>
       visible
@@ -227,10 +147,6 @@ export function TodosScreen() {
     listState.lists[0]?.id ??
     null;
   const quickAddListName = quickAddList ? listNames.get(quickAddList) : undefined;
-
-  function changeContext(context: TodoContext) {
-    setOverride(context === autoContext ? null : { context, auto: autoContext });
-  }
 
   function pickList(listId: string | null) {
     setPickingList(false);
@@ -262,7 +178,7 @@ export function TodosScreen() {
     if (await suggestionState.accept(suggestion, quickAddList)) void reloadTodos();
   }
 
-  function renderRow(todo: Todo, isLast: boolean) {
+  function renderRow(todo: Todo) {
     // Algemeen is the default home, so only other lists are named.
     const listName = showListNames ? (listNames.get(todo.list_id) ?? null) : null;
     return (
@@ -273,7 +189,6 @@ export function TodosScreen() {
       >
         <TodoRow
           todo={todo}
-          isLast={isLast}
           today={today}
           listName={listName === LIST_GENERAL ? null : listName}
           onToggle={setDone}
@@ -291,27 +206,29 @@ export function TodosScreen() {
     });
   }
 
-  /** One section: a band and its rows; later, no-date and finished sections fold away. */
+  /** One section: a heading and its rows; later, no-date and finished sections fold away. */
   function renderSection(key: string, title: string, todos: Todo[]) {
     // On the Ooit list nearly everything has no date, so that section never folds.
     const onSomedayList = listFilter !== null && listNames.get(listFilter) === LIST_SOMEDAY;
     const foldable = key === 'later' || key === 'done' || (key === 'none' && !onSomedayList);
-    const open = !foldable || !folded.has(key);
+    const isOpen = !foldable || !folded.has(key);
     return (
       <View key={key}>
-        <SectionBand
+        <SectionHeader
           title={title}
-          className="-mx-4 px-4"
-          titleClassName={TITLE_COLOURS[key] ?? 'text-ink-subtle'}
+          className="mt-3"
+          titleClassName={key === 'today' ? 'text-accent' : ''}
           onToggle={foldable ? () => toggleFolded(key) : undefined}
-          open={open}
-          count={foldable ? todos.length : undefined}
+          open={isOpen}
+          count={foldable || key === 'week' ? todos.length : undefined}
         />
-        {open ? todos.map((todo, index) => renderRow(todo, index === todos.length - 1)) : null}
+        {isOpen ? todos.map(renderRow) : null}
       </View>
     );
   }
 
+  const showSuggestions = !folded.has('mail');
+  const SuggestionChevron = showSuggestions ? ChevronDown : ChevronRight;
   const isLoading = todoState.isLoading || listState.isLoading;
   const error = todoState.error ?? listState.error ?? suggestionState.error ?? addError;
 
@@ -322,11 +239,10 @@ export function TodosScreen() {
       actions={
         <>
           <HeaderButton
+            icon={Plus}
             label="Todo toevoegen"
             onPress={() => navigation.navigate('TodoEdit', { listId: listFilter ?? undefined })}
-          >
-            <Plus size={26} color={palette.white} strokeWidth={2.5} />
-          </HeaderButton>
+          />
           <DropdownMenu
             items={[
               {
@@ -344,10 +260,11 @@ export function TodosScreen() {
         </>
       }
     >
-      <View className="h-11 flex-row items-center rounded border border-line bg-surface-muted">
+      <TodoHorizon todos={open} today={today} />
+      <View className="h-[46px] flex-row items-center border-b border-line">
         <TextInput
           accessibilityLabel="Snel een todo toevoegen"
-          className="h-11 flex-1 px-3 font-sans text-base text-ink"
+          className="h-[46px] flex-1 p-0 font-sans text-base text-ink"
           placeholder={quickAddListName ? `Nieuwe todo in ${quickAddListName}…` : 'Nieuwe todo…'}
           placeholderTextColor={palette.ink.subtle}
           value={draft}
@@ -361,9 +278,13 @@ export function TodosScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Lijst kiezen, nu ${listFilter === null ? 'alle lijsten' : (listNames.get(listFilter) ?? '')}`}
             onPress={() => setPickingList(true)}
-            className="h-11 w-11 items-center justify-center"
+            className="-mr-3 h-11 w-11 items-center justify-center active:opacity-60"
           >
-            <ListFilter size={20} color={palette.ink.subtle} strokeWidth={2.25} />
+            <ListFilter
+              size={18}
+              color={listFilter === null ? palette.ink.muted : palette.accent.DEFAULT}
+              strokeWidth={1.5}
+            />
           </Pressable>
         ) : null}
       </View>
@@ -379,16 +300,24 @@ export function TodosScreen() {
       {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
       {suggestionState.suggestions.length > 0 ? (
         <View>
-          <SectionBand
-            title="Uit je e-mail"
-            className="-mx-4 px-4"
-            count={suggestionState.suggestions.length}
-          />
-          {suggestionState.suggestions.map((suggestion, index) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showSuggestions }}
+            onPress={() => toggleFolded('mail')}
+            className="h-[46px] flex-row items-center gap-3 border-b border-line active:opacity-60"
+          >
+            <Mail size={16} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+            <Text className="flex-1 text-ink-muted">
+              {suggestionState.suggestions.length === 1
+                ? '1 voorstel uit je e-mail'
+                : `${suggestionState.suggestions.length} voorstellen uit je e-mail`}
+            </Text>
+            <SuggestionChevron size={15} color={palette.ink.faint} strokeWidth={1.5} />
+          </Pressable>
+          {(showSuggestions ? suggestionState.suggestions : []).map((suggestion) => (
             <SuggestionRow
               key={suggestion.id}
               suggestion={suggestion}
-              isLast={index === suggestionState.suggestions.length - 1}
               onAccept={acceptSuggestion}
               onDismiss={suggestionState.dismiss}
               onOpenMail={(messageId) => navigation.navigate('EmailMessage', { messageId })}

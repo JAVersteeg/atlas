@@ -6,7 +6,10 @@ import {
   folderTree,
   htmlToText,
   isUnread,
+  groupMailByPeriod,
   mailDate,
+  mailPeriod,
+  mailTime,
   senderKey,
   senderLabel,
 } from '@/features/email/mailFormat';
@@ -81,18 +84,38 @@ describe('senderLabel', () => {
   });
 });
 
-describe('mailDate', () => {
-  const at = (year: number, month: number, day: number) =>
-    new Date(year, month - 1, day, 9, 5).toISOString();
+describe('mail days', () => {
+  const at = (year: number, month: number, day: number, hour = 9) =>
+    new Date(year, month - 1, day, hour, 5).toISOString();
 
-  it('shows the time for today', () => {
-    expect(mailDate(at(2026, 11, 29), '2026-11-29')).toBe('09:05');
+  it.each([
+    [at(2026, 11, 30), 'Vandaag'],
+    [at(2026, 11, 29, 0), 'Vandaag'],
+    [at(2026, 11, 28, 23), 'Gisteren'],
+    [at(2026, 11, 27, 23), 'Ouder'],
+    [at(2025, 3, 14), 'Ouder'],
+  ])('puts %s under %s', (sentAt, expected) => {
+    expect(mailPeriod(sentAt, '2026-11-29')).toBe(expected);
   });
-  it('shows day and month earlier this year', () => {
-    expect(mailDate(at(2026, 11, 3), '2026-11-29')).toBe('3 nov');
+
+  it('dates an older message, with the year when it differs', () => {
+    expect(mailDate(at(2026, 11, 3), '2026-11-29')).toBe('3 nov.');
+    expect(mailDate(at(2025, 3, 14), '2026-11-29')).toBe('14 mrt. 2025');
   });
-  it('adds the year for earlier years', () => {
-    expect(mailDate(at(2025, 3, 14), '2026-11-29')).toBe('14 mrt 2025');
+
+  it('shows the time a message was sent', () => {
+    expect(mailTime(at(2026, 11, 29))).toBe('09:05');
+  });
+
+  it('groups messages under their headings, keeping their order', () => {
+    const messages = [at(2026, 11, 29), at(2026, 11, 28), at(2026, 11, 20), at(2026, 11, 3)].map(
+      (sent_at) => ({ sent_at }),
+    );
+    expect(groupMailByPeriod(messages, '2026-11-29')).toEqual([
+      { period: 'Vandaag', messages: messages.slice(0, 1) },
+      { period: 'Gisteren', messages: messages.slice(1, 2) },
+      { period: 'Ouder', messages: messages.slice(2) },
+    ]);
   });
 });
 

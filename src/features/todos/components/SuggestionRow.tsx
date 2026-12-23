@@ -12,31 +12,21 @@ interface SuggestionRowProps {
   onDismiss: (suggestion: TodoSuggestion) => void;
   /** Opens the mail behind the suggestion. */
   onOpenMail: (messageId: string) => void;
-  /** The last row of its group has no divider under it. */
-  isLast?: boolean;
 }
 
 /** A todo suggested by an important mail: tap the text to read the mail, the buttons decide. */
-export function SuggestionRow({
-  suggestion,
-  onAccept,
-  onDismiss,
-  onOpenMail,
-  isLast = false,
-}: SuggestionRowProps) {
+export function SuggestionRow({ suggestion, onAccept, onDismiss, onOpenMail }: SuggestionRowProps) {
   const messageId = suggestion.message_id;
   return (
-    <View className={`flex-row items-center ${isLast ? '' : 'border-b border-line'}`}>
+    <View className="flex-row items-center border-b border-line">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Mail openen: ${suggestion.title}`}
         disabled={messageId === null}
         onPress={() => messageId && onOpenMail(messageId)}
-        className="min-h-12 flex-1 justify-center py-2"
+        className="min-h-[46px] flex-1 justify-center py-1.5"
       >
-        <Text className="text-base" numberOfLines={2}>
-          {suggestion.title}
-        </Text>
+        <Text numberOfLines={2}>{suggestion.title}</Text>
         {suggestion.sender ? (
           <Caption className="text-xs" numberOfLines={1}>
             {suggestion.sender}
@@ -47,17 +37,17 @@ export function SuggestionRow({
         accessibilityRole="button"
         accessibilityLabel="Todo toevoegen"
         onPress={() => onAccept(suggestion)}
-        className="h-12 w-12 items-center justify-center"
+        className="h-11 w-11 items-center justify-center active:opacity-60"
       >
-        <Check size={22} color={palette.accent.DEFAULT} strokeWidth={2.5} />
+        <Check size={19} color={palette.accent.DEFAULT} strokeWidth={1.5} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Suggestie negeren"
         onPress={() => onDismiss(suggestion)}
-        className="h-12 w-12 items-center justify-center"
+        className="-mr-3 h-11 w-11 items-center justify-center active:opacity-60"
       >
-        <X size={22} color={palette.ink.subtle} strokeWidth={2.5} />
+        <X size={19} color={palette.ink.subtle} strokeWidth={1.5} />
       </Pressable>
     </View>
   );

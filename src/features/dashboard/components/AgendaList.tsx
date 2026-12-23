@@ -10,7 +10,8 @@ import { palette } from '@/theme/palette';
 
 interface AgendaListProps {
   items: AgendaItem[];
-  nowIndex: number;
+  /** Null on another day than today, which has no "now". */
+  nowIndex: number | null;
   now: Date;
   onToggleTodo: (todoId: string, done: boolean) => void;
   onOpenTodo: (todoId: string) => void;
@@ -26,8 +27,8 @@ const time = (date: Date) => format(date, 'HH:mm');
 
 function NowLine({ now }: { now: Date }) {
   return (
-    <View className="flex-row items-center gap-2.5 border-t border-line py-1">
-      <Text className="w-12 font-engraved text-xs font-normal">{time(now)}</Text>
+    <View className="flex-row items-center gap-2.5 border-t border-line py-1.5">
+      <Text className="w-12 font-display text-xs">{time(now)}</Text>
       <View className="h-px flex-1 bg-ink">
         <View className="absolute -left-1 -top-[3px] h-[7px] w-[7px] rounded-full bg-ink" />
       </View>
@@ -35,13 +36,11 @@ function NowLine({ now }: { now: Date }) {
   );
 }
 
-/** Today in order: overdue todos, appointments and timed todos, then todos without a time. */
+/** A day in order: overdue todos, appointments and timed todos, then todos without a time. */
 export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: AgendaListProps) {
   if (items.length === 0) {
     return (
-      <Text className="border-t border-line py-3 font-geo text-sm font-normal text-ink-subtle">
-        Niets gepland vandaag.
-      </Text>
+      <Text className="border-t border-line py-3 text-sm text-ink-subtle">Niets gepland.</Text>
     );
   }
   return (
@@ -50,22 +49,25 @@ export function AgendaList({ items, nowIndex, now, onToggleTodo, onOpenTodo }: A
         <Fragment key={item.type === 'event' ? item.id : item.todo.id}>
           {index === nowIndex ? <NowLine now={now} /> : null}
           {item.type === 'event' ? (
-            <View className="flex-row items-center gap-2.5 border-t border-line py-2">
+            <View className="min-h-[46px] flex-row items-center gap-2.5 border-t border-line py-1.5">
               <Text
-                className={`w-12 font-engraved text-sm font-normal ${item.isPast ? 'text-ink-faint' : 'text-ink-muted'}`}
+                className={`w-12 font-display text-sm ${item.isPast ? 'text-ink-faint' : 'text-ink-muted'}`}
               >
                 {time(item.start)}
               </Text>
               <View className="flex-1">
                 <Text
-                  className={`font-geo text-base font-normal ${item.isPast ? 'text-ink-faint' : 'text-ink'}`}
+                  className={`text-base ${item.isPast ? 'text-ink-faint' : 'text-ink'}`}
                   numberOfLines={1}
                 >
                   {item.title}
                 </Text>
-                <Text className="font-geo text-xs font-normal text-ink-subtle" numberOfLines={1}>
-                  {`tot ${time(item.end)}${item.location ? `, ${item.location}` : ''}`}
-                </Text>
+                {/* What's over needs no end time or place any more. */}
+                {item.isPast ? null : (
+                  <Text className="text-xs text-ink-subtle" numberOfLines={1}>
+                    {`tot ${time(item.end)}${item.location ? `, ${item.location}` : ''}`}
+                  </Text>
+                )}
               </View>
               <View className="w-5 items-center">
                 <View
@@ -102,7 +104,7 @@ interface TodoLineProps {
 function TodoLine({ item, isWork, onToggle, onOpen }: TodoLineProps) {
   const done = item.todo.completed_at !== null;
   return (
-    <View className="flex-row items-center gap-2.5 border-t border-line">
+    <View className="min-h-[46px] flex-row items-center gap-2.5 border-t border-line">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${item.todo.title} openen`}
@@ -110,13 +112,13 @@ function TodoLine({ item, isWork, onToggle, onOpen }: TodoLineProps) {
         className="flex-1 flex-row items-center gap-2.5 py-2.5"
       >
         <Text
-          className={`w-12 font-engraved text-sm font-normal ${item.overdue ? 'text-danger-softFg' : item.at ? 'text-ink-muted' : 'text-ink-faint'}`}
+          className={`w-12 font-display text-sm ${item.overdue ? 'text-danger-softFg' : item.at ? 'text-ink-muted' : 'text-ink-faint'}`}
         >
           {item.overdue ? 'te laat' : item.at ? time(item.at) : '–'}
         </Text>
-        {isWork ? <Briefcase size={14} color={palette.accent.DEFAULT} strokeWidth={2} /> : null}
+        {isWork ? <Briefcase size={13} color={palette.accent.DEFAULT} strokeWidth={1.5} /> : null}
         <Text
-          className={`flex-1 font-geo text-base font-normal ${done ? 'text-ink-faint line-through' : 'text-ink'}`}
+          className={`flex-1 text-base ${done ? 'text-ink-faint line-through' : 'text-ink'}`}
           numberOfLines={2}
         >
           {item.todo.title}
@@ -128,7 +130,7 @@ function TodoLine({ item, isWork, onToggle, onOpen }: TodoLineProps) {
         accessibilityLabel={item.todo.title}
         onPress={onToggle}
         hitSlop={12}
-        className={`h-5 w-5 items-center justify-center rounded-full border ${done ? 'border-accent bg-accent' : 'border-line-strong'}`}
+        className={`h-5 w-5 items-center justify-center rounded-full border ${done ? 'border-accent bg-accent' : 'border-ink-faint'}`}
       >
         {done ? <Check size={12} color={palette.accent.fg} strokeWidth={3} /> : null}
       </Pressable>

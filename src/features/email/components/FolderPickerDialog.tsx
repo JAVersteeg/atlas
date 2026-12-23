@@ -56,21 +56,21 @@ export function FolderPickerDialog({
             className="-mx-5 h-12 flex-row items-center justify-between px-5 active:bg-line"
           >
             <Text
-              className={folder.id === selectedId ? 'font-semibold text-accent-softFg' : ''}
+              className={folder.id === selectedId ? 'font-medium text-accent-softFg' : ''}
               style={{ marginLeft: folder.depth * INDENT }}
             >
               {folderLabel(folder.path)}
             </Text>
             <View className="flex-row items-center gap-3">
               {folderSyncState(folder) === 'error' ? (
-                <AlertTriangle size={18} color={palette.danger.softFg} strokeWidth={2} />
+                <AlertTriangle size={18} color={palette.danger.softFg} strokeWidth={1.5} />
               ) : folderSyncState(folder) === 'backfilling' ? (
                 <Caption>laden…</Caption>
               ) : null}
               {folder.id === selectedId ? (
-                <Check size={20} color={palette.accent.DEFAULT} strokeWidth={2.5} />
+                <Check size={16} color={palette.accent.DEFAULT} strokeWidth={2} />
               ) : unread?.[folder.id] ? (
-                <Text className="font-semibold text-accent-softFg">{unread[folder.id]}</Text>
+                <Text className="font-medium text-accent-softFg">{unread[folder.id]}</Text>
               ) : null}
             </View>
           </Pressable>
@@ -81,7 +81,7 @@ export function FolderPickerDialog({
             onPress={extra.onPress}
             className="-mx-5 mt-1 h-12 flex-row items-center gap-3 border-t border-line px-5 active:bg-line"
           >
-            <extra.icon size={20} color={palette.ink.muted} strokeWidth={2} />
+            <extra.icon size={18} color={palette.ink.muted} strokeWidth={1.5} />
             <Text className="text-ink-muted">{extra.label}</Text>
           </Pressable>
         ) : null}

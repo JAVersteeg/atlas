@@ -1,4 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bell, CircleCheckBig, Plus } from 'lucide-react-native';
 import { Fragment, useCallback, useMemo, useState } from 'react';
@@ -6,18 +6,24 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
+import { HeaderButton } from '@/components/HeaderButton';
 import { Screen } from '@/components/Screen';
-import { SectionBand } from '@/components/SectionBand';
-import { Caption } from '@/components/Typography';
+import { Caption, SmallHeader } from '@/components/Typography';
 import { AddHabitModal } from '@/features/habits/components/AddHabitModal';
 import { ArchivedHabitsModal } from '@/features/habits/components/ArchivedHabitsModal';
 import { HabitDaysHeader } from '@/features/habits/components/HabitDaysHeader';
 import { HabitEditModal } from '@/features/habits/components/HabitEditModal';
+import { HabitMonthScale } from '@/features/habits/components/HabitMonthScale';
 import { HabitRemindersModal } from '@/features/habits/components/HabitRemindersModal';
 import { HabitRow } from '@/features/habits/components/HabitRow';
 import { HabitValueModal } from '@/features/habits/components/HabitValueModal';
 import { categoryNames, groupByCategory, UNASSIGNED } from '@/features/habits/habitCategories';
-import { HABIT_DAY_COUNT, recentDays, type HabitDay } from '@/features/habits/habitDays';
+import {
+  HABIT_DAY_COUNT,
+  monthCounts,
+  recentDays,
+  type HabitDay,
+} from '@/features/habits/habitDays';
 import { useArchivedHabits } from '@/features/habits/hooks/useArchivedHabits';
 import { useHabits, type Habit } from '@/features/habits/hooks/useHabits';
 import { useToday } from '@/hooks/useToday';
@@ -39,7 +45,9 @@ export function HabitsScreen() {
     updateHabit,
     archiveHabit,
     restoreHabit,
+    reloadIfChanged,
   } = useHabits(today);
+  useFocusEffect(reloadIfChanged);
   const [editingValue, setEditingValue] = useState<{ habit: Habit; day: HabitDay } | null>(null);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -53,7 +61,15 @@ export function HabitsScreen() {
   const editHabit = useCallback((habit: Habit) => setEditingHabit(habit), []);
   const groups = useMemo(() => groupByCategory(habits), [habits]);
   const categories = useMemo(() => categoryNames(habits), [habits]);
-  // Category bands only appear once at least one habit has a category.
+  const counts = useMemo(
+    () =>
+      monthCounts(
+        habits.map((habit) => checkins[habit.id]),
+        today,
+      ),
+    [habits, checkins, today],
+  );
+  // Category headings only appear once at least one habit has a category.
   const showCategories = categories.length > 0;
 
   const openHabit = useCallback(
@@ -69,22 +85,8 @@ export function HabitsScreen() {
       title="Gewoontes"
       actions={
         <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Herinneringen"
-            onPress={() => setShowReminders(true)}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Bell size={24} color={palette.white} strokeWidth={2.25} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Gewoonte toevoegen"
-            onPress={() => setShowAdd(true)}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Plus size={26} color={palette.white} strokeWidth={2.5} />
-          </Pressable>
+          <HeaderButton icon={Bell} label="Herinneringen" onPress={() => setShowReminders(true)} />
+          <HeaderButton icon={Plus} label="Gewoonte toevoegen" onPress={() => setShowAdd(true)} />
         </>
       }
     >
@@ -95,20 +97,25 @@ export function HabitsScreen() {
         <EmptyState
           icon={CircleCheckBig}
           title="Nog geen gewoontes"
-          body="Voeg hieronder je eerste gewoonte toe."
+          body="Voeg met de plus je eerste gewoonte toe."
         />
       ) : (
         <View>
-          <HabitDaysHeader days={days} />
-          {groups.map((group, groupIndex) => (
+          <HabitMonthScale counts={counts} total={habits.length} today={today} />
+          <View className="h-3" />
+          <HabitDaysHeader
+            days={days}
+            done={counts[counts.length - 1] ?? 0}
+            total={habits.length}
+          />
+          {groups.map((group) => (
             <Fragment key={group.category ?? UNASSIGNED}>
-              {showCategories ? ( // -mx/px 14px: the band reaches 2px from the screen edge; the title lines up with the habit names.
-                <SectionBand
-                  title={group.category ?? UNASSIGNED}
-                  className="-mx-[14px] px-[14px]"
-                />
+              {showCategories ? (
+                <SmallHeader className="border-b border-line pb-1.5 pt-4" numberOfLines={1}>
+                  {group.category ?? UNASSIGNED}
+                </SmallHeader>
               ) : null}
-              {group.habits.map((habit, index) => (
+              {group.habits.map((habit) => (
                 <HabitRow
                   key={habit.id}
                   habit={habit}
@@ -118,7 +125,6 @@ export function HabitsScreen() {
                   onEditValue={editValue}
                   onOpen={openHabit}
                   onEdit={editHabit}
-                  isLast={groupIndex === groups.length - 1 && index === group.habits.length - 1}
                 />
               ))}
             </Fragment>
@@ -128,9 +134,9 @@ export function HabitsScreen() {
       <Pressable
         accessibilityRole="button"
         onPress={() => setShowArchived(true)}
-        className="items-center py-2"
+        className="h-11 justify-center"
       >
-        <Caption className="text-[11px] text-ink-faint">Gearchiveerde gewoontes</Caption>
+        <Caption className="text-xs text-ink-subtle">Gearchiveerde gewoontes</Caption>
       </Pressable>
       {editingValue ? (
         <HabitValueModal

@@ -151,7 +151,7 @@ export function HabitEditModal({
             onPress={save}
             className={`h-11 justify-center rounded bg-accent px-4 ${canSave ? '' : 'opacity-40'}`}
           >
-            <Text className="font-semibold text-accent-fg">Opslaan</Text>
+            <Text className="font-medium text-accent-fg">Opslaan</Text>
           </Pressable>
         </View>
       </View>

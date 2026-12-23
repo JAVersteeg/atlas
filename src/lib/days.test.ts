@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromDayKey, toDayKey } from '@/lib/days';
+import { capitalize, fromDayKey, shortDay, toDayKey } from '@/lib/days';
 
 describe('day keys', () => {
   it('formats a local date as yyyy-MM-dd', () => {
@@ -11,6 +11,11 @@ describe('day keys', () => {
     const date = fromDayKey('2026-03-29'); // the night the clocks go forward in Amsterdam
     expect(date.getHours()).toBe(0);
     expect(toDayKey(date)).toBe('2026-03-29');
+  });
+
+  it('writes a short day and capitalises names', () => {
+    expect(shortDay('2026-12-23')).toBe('wo 23');
+    expect(capitalize('woensdag')).toBe('Woensdag');
   });
 
   it('rejects anything that is not a day key', () => {

@@ -49,29 +49,30 @@ export interface DayNote {
 
 export interface DaySchedule {
   blocks: DayBlock[];
-  /** Hours of open todos with a reminder today. */
+  /** Hours of open todos with a reminder on the day. */
   todoMarks: number[];
-  /** Overdue todos, then appointments and timed todos by time, then untimed todos. */
+  /** Overdue todos (today only), then appointments and timed todos by time, then untimed todos. */
   agenda: AgendaItem[];
-  /** Where the "now" line goes in `agenda`: before the item at this index. */
-  nowIndex: number;
+  /** Where the "now" line goes in `agenda`: before the item at this index; null on another day. */
+  nowIndex: number | null;
   notes: DayNote[];
-  openCount: number;
-  overdueCount: number;
 }
 
 interface DayInput {
   events: CalendarEvent[];
   todos: Todo[];
+  /** The day to show: today or a later one. */
+  day: string;
   today: string;
   now: Date;
 }
 
 const HOUR = 3_600_000;
 
-/** Everything the dashboard shows about today, from calendar events and todos. */
-export function buildDaySchedule({ events, todos, today, now }: DayInput): DaySchedule {
-  const dayStart = fromDayKey(today);
+/** Everything the dashboard shows about a day, from calendar events and todos. */
+export function buildDaySchedule({ events, todos, day, today, now }: DayInput): DaySchedule {
+  const isToday = day === today;
+  const dayStart = fromDayKey(day);
   const dayEnd = addDays(dayStart, 1);
   const hours = (date: Date) =>
     Math.min(24, Math.max(0, (date.getTime() - dayStart.getTime()) / HOUR));
@@ -84,7 +85,7 @@ export function buildDaySchedule({ events, todos, today, now }: DayInput): DaySc
     if (event.all_day) {
       // Subscribed feeds fill all-day slots with noise (e.g. a training app's paywall notice).
       if (isImported(event)) continue;
-      if (event.start_day && event.end_day && event.start_day <= today && today < event.end_day) {
+      if (event.start_day && event.end_day && event.start_day <= day && day < event.end_day) {
         notes.push({ id: event.id, title: event.title, isBirthday: isBirthday(event) });
       }
       continue;
@@ -125,16 +126,16 @@ export function buildDaySchedule({ events, todos, today, now }: DayInput): DaySc
   const overdue: AgendaItem[] = [];
   const untimed: AgendaItem[] = [];
   const todoMarks: number[] = [];
-  let openCount = 0;
   for (const todo of todos) {
-    if (todo.due_date === null || todo.due_date > today) continue;
+    if (todo.due_date === null) continue;
+    // Overdue todos belong to today; any other day shows only its own.
+    if (isToday ? todo.due_date > day : todo.due_date !== day) continue;
     const done = todo.completed_at !== null;
     // Done todos stay in the list for the day they were checked off, so a mistap can be undone.
     if (done && toDayKey(new Date(todo.completed_at!)) !== today) continue;
     const isOverdue = !done && todo.due_date < today;
     const remind = todo.remind_at ? new Date(todo.remind_at) : null;
     const at = remind && remind >= dayStart && remind < dayEnd ? remind : null;
-    if (!done) openCount += 1;
     if (isOverdue) {
       overdue.push({ type: 'todo', todo, at: null, overdue: true });
     } else if (at) {
@@ -149,7 +150,9 @@ export function buildDaySchedule({ events, todos, today, now }: DayInput): DaySc
     item.type === 'event' ? item.start.getTime() : (item.at?.getTime() ?? 0);
   timed.sort((a, b) => timeOf(a) - timeOf(b));
   const firstUpcoming = timed.findIndex((item) => timeOf(item) > now.getTime());
-  const nowIndex = overdue.length + (firstUpcoming === -1 ? timed.length : firstUpcoming);
+  const nowIndex = isToday
+    ? overdue.length + (firstUpcoming === -1 ? timed.length : firstUpcoming)
+    : null;
 
   return {
     blocks,
@@ -157,8 +160,6 @@ export function buildDaySchedule({ events, todos, today, now }: DayInput): DaySc
     agenda: [...overdue, ...timed, ...untimed],
     nowIndex,
     notes,
-    openCount,
-    overdueCount: overdue.length,
   };
 }
 

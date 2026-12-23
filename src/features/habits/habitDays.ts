@@ -1,4 +1,4 @@
-import { addDays, format } from 'date-fns';
+import { addDays, format, getDate } from 'date-fns';
 import { nl } from 'date-fns/locale';
 
 import { fromDayKey, toDayKey } from '@/lib/days';
@@ -32,6 +32,14 @@ export function recentDays(today: string, count: number): HabitDay[] {
 
 /** One habit's check-ins by day: null is a plain check-in, a number a numeric habit's value. */
 export type HabitCheckins = ReadonlyMap<string, number | null>;
+
+/** How many of the habits were done on each day of the month so far; index 0 is the 1st. */
+export function monthCounts(checkins: (HabitCheckins | undefined)[], today: string): number[] {
+  return Array.from({ length: getDate(fromDayKey(today)) }, (_, index) => {
+    const day = `${today.slice(0, 8)}${String(index + 1).padStart(2, '0')}`;
+    return checkins.filter((days) => days?.has(day)).length;
+  });
+}
 
 /** A copy of `days` with `day` set to `value`, or removed when `value` is undefined. */
 export function withDay(

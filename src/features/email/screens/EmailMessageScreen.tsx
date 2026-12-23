@@ -1,11 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Archive, Flag, FolderInput, MailOpen, Star, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { DropdownMenu } from '@/components/DropdownMenu';
+import { HeaderButton } from '@/components/HeaderButton';
 import { Screen } from '@/components/Screen';
-import { SectionCard } from '@/components/SectionCard';
 import { Text } from '@/components/Text';
 import { Caption, SectionTitle } from '@/components/Typography';
 import { FolderPickerDialog } from '@/features/email/components/FolderPickerDialog';
@@ -49,13 +49,14 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
         message ? (
           <>
             {inArchive ? null : (
-              <HeaderButton label="Archiveren" onPress={actions.archive}>
-                <Archive size={24} color={palette.white} strokeWidth={2} />
-              </HeaderButton>
+              <HeaderButton icon={Archive} label="Archiveren" onPress={actions.archive} />
             )}
-            <HeaderButton label="Verwijderen" onPress={actions.remove}>
-              <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
-            </HeaderButton>
+            <HeaderButton
+              icon={Trash2}
+              label="Verwijderen"
+              color={palette.danger.DEFAULT}
+              onPress={actions.remove}
+            />
             <DropdownMenu
               items={[
                 {
@@ -111,25 +112,6 @@ export function EmailMessageScreen({ navigation, route }: EmailMessageScreenProp
   );
 }
 
-interface HeaderButtonProps {
-  label: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}
-
-function HeaderButton({ label, onPress, children }: HeaderButtonProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="h-11 w-11 items-center justify-center"
-    >
-      {children}
-    </Pressable>
-  );
-}
-
 interface MessageBodyProps {
   message: MailMessage;
   flagged: boolean;
@@ -141,28 +123,44 @@ function MessageBody({ message, flagged, isVip }: MessageBodyProps) {
   const clipped = body.length > MAX_CHARS;
   return (
     <>
-      <SectionTitle selectable>{message.subject || '(geen onderwerp)'}</SectionTitle>
-      <SectionCard className="gap-1">
-        <Text selectable className="font-semibold">
-          {senderLabel(message.from_name, message.from_address)}
-        </Text>
-        {message.from_name && message.from_address ? (
-          <Caption selectable>{message.from_address}</Caption>
+      <SectionTitle selectable className="text-[20px] leading-[26px]">
+        {message.subject || '(geen onderwerp)'}
+      </SectionTitle>
+      <View className="flex-row items-center gap-3 border-b border-line pb-4">
+        <View className="flex-1 gap-0.5">
+          <Text selectable>{senderLabel(message.from_name, message.from_address)}</Text>
+          {message.from_name && message.from_address ? (
+            <Caption selectable className="text-xs text-ink-subtle">
+              {message.from_address}
+            </Caption>
+          ) : null}
+          {message.to_addrs.length > 0 ? (
+            <Caption selectable className="text-xs text-ink-subtle">
+              Aan: {message.to_addrs.map(addressLabel).join(', ')}
+            </Caption>
+          ) : null}
+          {message.cc_addrs.length > 0 ? (
+            <Caption selectable className="text-xs text-ink-subtle">
+              Cc: {message.cc_addrs.map(addressLabel).join(', ')}
+            </Caption>
+          ) : null}
+          <Caption className="text-xs text-ink-subtle">{fullDate(message.sent_at)}</Caption>
+          {isVip ? (
+            <Caption className="text-xs">VIP-afzender: nieuwe mail wordt gemeld.</Caption>
+          ) : null}
+          {message.has_attachments ? (
+            <Caption className="text-xs">Bevat bijlagen, die Atlas niet toont.</Caption>
+          ) : null}
+        </View>
+        {flagged ? (
+          <View accessibilityLabel="Gemarkeerd">
+            <Flag size={17} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+          </View>
         ) : null}
-        {message.to_addrs.length > 0 ? (
-          <Caption selectable>Aan: {message.to_addrs.map(addressLabel).join(', ')}</Caption>
-        ) : null}
-        {message.cc_addrs.length > 0 ? (
-          <Caption selectable>Cc: {message.cc_addrs.map(addressLabel).join(', ')}</Caption>
-        ) : null}
-        <Caption>{fullDate(message.sent_at)}</Caption>
-        {flagged ? <Caption>Gemarkeerd.</Caption> : null}
-        {isVip ? <Caption>VIP-afzender: nieuwe mail wordt gemeld.</Caption> : null}
-        {message.has_attachments ? <Caption>Bevat bijlagen, die Atlas niet toont.</Caption> : null}
-      </SectionCard>
+      </View>
       <View>
         {body ? (
-          <Text selectable className="text-base leading-6">
+          <Text selectable className="text-lg leading-[25px]">
             {clipped ? body.slice(0, MAX_CHARS) : body}
           </Text>
         ) : (

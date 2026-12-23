@@ -1,7 +1,7 @@
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { nl } from 'date-fns/locale';
 
-import { toDayKey } from '@/lib/days';
+import { capitalize, fromDayKey, toDayKey } from '@/lib/days';
 import type { MailAddress } from '@/types/database';
 
 const SPECIAL_LABELS: Record<string, string> = {
@@ -83,17 +83,44 @@ export function addressLabel({ name, address }: MailAddress): string {
   return name.trim() ? `${name.trim()} <${address}>` : address;
 }
 
-/** "09:41" for today, "25 nov" this year, "25 nov 2025" before that. `today` is a day key. */
+/** "09:41" */
+export function mailTime(sentAt: string): string {
+  return format(new Date(sentAt), 'HH:mm');
+}
+
+export type MailPeriod = 'Vandaag' | 'Gisteren' | 'Ouder';
+
+/** The heading a message falls under. A sender's clock running ahead still counts as today. */
+export function mailPeriod(sentAt: string, today: string): MailPeriod {
+  const day = toDayKey(new Date(sentAt));
+  if (day >= today) return 'Vandaag';
+  return day === toDayKey(subDays(fromDayKey(today), 1)) ? 'Gisteren' : 'Ouder';
+}
+
+/** Messages, already newest first, split under their headings. */
+export function groupMailByPeriod<T extends { sent_at: string }>(
+  messages: readonly T[],
+  today: string,
+): { period: MailPeriod; messages: T[] }[] {
+  const groups: { period: MailPeriod; messages: T[] }[] = [];
+  for (const message of messages) {
+    const period = mailPeriod(message.sent_at, today);
+    const last = groups[groups.length - 1];
+    if (last?.period === period) last.messages.push(message);
+    else groups.push({ period, messages: [message] });
+  }
+  return groups;
+}
+
+/** "20 dec." for an older message, with the year when it isn't this year's. */
 export function mailDate(sentAt: string, today: string): string {
   const date = new Date(sentAt);
-  const day = toDayKey(date);
-  if (day === today) return format(date, 'HH:mm');
-  const pattern = day.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy';
-  return format(date, pattern, { locale: nl }).replace(/\./g, '');
+  const pattern = toDayKey(date).slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy';
+  return format(date, pattern, { locale: nl });
 }
 
 export function fullDate(sentAt: string): string {
-  return format(new Date(sentAt), "EEEE d MMMM yyyy 'om' HH:mm", { locale: nl });
+  return capitalize(format(new Date(sentAt), 'EEEE d MMMM yyyy, HH:mm', { locale: nl }));
 }
 
 const ENTITIES: Record<string, string> = {

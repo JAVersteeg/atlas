@@ -20,7 +20,7 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
       onPress={onPress}
       // 36dp tall; the slop makes the tap target 48dp.
       hitSlop={{ top: 6, bottom: 6 }}
-      className={`h-9 justify-center rounded border px-3 ${disabled ? 'opacity-40' : ''} ${selected ? 'border-accent-softLine bg-accent-soft' : 'border-line bg-surface-muted'}`}
+      className={`h-9 justify-center rounded border px-3 ${disabled ? 'opacity-40' : ''} ${selected ? 'border-accent-strong bg-accent-soft' : 'border-line-strong'}`}
     >
       <Text className={`text-sm ${selected ? 'text-accent-softFg' : 'text-ink-muted'}`}>
         {label}

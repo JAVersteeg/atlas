@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { type RefObject, useState } from 'react';
+import { RefreshControl, ScrollView, type ScrollViewInstance, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -16,10 +16,19 @@ interface ScreenProps {
   onTitlePress?: () => void;
   /** Centred in the header, e.g. a small switch. */
   headerCenter?: React.ReactNode;
+  /** A quiet note at the right end of the header. */
+  aside?: string;
   /** Pinned under the scrolling content, e.g. a save button. */
   footer?: React.ReactNode;
   /** Scroll room under the content as tall as the keyboard, so the last line can rise above it. */
   roomBelow?: boolean;
+  /**
+   * The content reaches down to the bottom of the page, so its last part can take taps there. It
+   * brings its own room under the last line; only the keyboard's height is added.
+   */
+  fill?: boolean;
+  /** The scrolling content, e.g. to bring a form at its top back into view. */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /** Pulling the content down calls this; the spinner shows until it resolves. */
   onRefresh?: () => Promise<void>;
   children: React.ReactNode;
@@ -37,13 +46,17 @@ export function Screen({
   actions,
   onTitlePress,
   headerCenter,
+  aside,
   footer,
   roomBelow,
+  fill,
+  scrollRef,
   onRefresh,
   children,
 }: ScreenProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const keyboardHeight = useKeyboardHeight();
+  const room = roomBelow ? keyboardHeight + KEYBOARD_CLEARANCE : BOTTOM_PADDING;
 
   async function refresh() {
     if (!onRefresh) return;
@@ -62,12 +75,15 @@ export function Screen({
         onBack={onBack}
         actions={actions}
         onTitlePress={onTitlePress}
+        aside={aside}
         center={headerCenter}
       />
       <ScrollView
-        contentContainerClassName="gap-4 px-4 pt-2"
+        ref={scrollRef}
+        contentContainerClassName="gap-4 px-5 pt-1"
         contentContainerStyle={{
-          paddingBottom: roomBelow ? keyboardHeight + KEYBOARD_CLEARANCE : BOTTOM_PADDING,
+          flexGrow: fill ? 1 : undefined,
+          paddingBottom: fill ? keyboardHeight : room,
         }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -87,7 +103,7 @@ export function Screen({
       {footer ? (
         // A native SafeAreaView measures its own insets, so it clears the Android navigation bar.
         <SafeAreaView edges={['bottom']} className="border-t border-line bg-surface">
-          <View className="gap-2 px-4 pb-3 pt-3">{footer}</View>
+          <View className="gap-2 px-5 pb-3 pt-3">{footer}</View>
         </SafeAreaView>
       ) : null}
     </View>

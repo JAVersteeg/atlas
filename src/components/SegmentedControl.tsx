@@ -8,14 +8,14 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Tabs within a screen: equal segments, the active one underlined in gold. */
+/** Tabs within a screen on a gold hairline, a diamond under the active one. */
 export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
 }: SegmentedControlProps<T>) {
   return (
-    <View className="flex-row border-b border-line">
+    <View className="flex-row border-b border-accent-softLine">
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -24,11 +24,12 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(option.value)}
-            className={`h-12 flex-1 items-center justify-center border-b-2 ${active ? 'border-accent' : 'border-transparent'}`}
+            className="h-11 flex-1 items-center justify-center"
           >
-            <Text className={`font-semibold ${active ? 'text-ink' : 'text-ink-muted'}`}>
-              {option.label}
-            </Text>
+            <Text className={active ? 'text-ink' : 'text-ink-subtle'}>{option.label}</Text>
+            {active ? (
+              <View className="absolute -bottom-1 h-[7px] w-[7px] rotate-45 bg-accent" />
+            ) : null}
           </Pressable>
         );
       })}

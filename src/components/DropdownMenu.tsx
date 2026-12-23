@@ -23,7 +23,7 @@ export function DropdownMenu({ items }: DropdownMenuProps) {
 
   function open() {
     trigger.current?.measureInWindow((...[, y, , height]) => {
-      setAnchor({ top: y + height, right: 16 });
+      setAnchor({ top: y + height, right: 20 });
     });
   }
 
@@ -36,7 +36,7 @@ export function DropdownMenu({ items }: DropdownMenuProps) {
         onPress={open}
         className="h-11 w-11 items-center justify-center"
       >
-        <MoreVertical size={24} color={palette.white} strokeWidth={2} />
+        <MoreVertical size={20} color={palette.ink.DEFAULT} strokeWidth={1.5} />
       </Pressable>
       {anchor ? (
         <Modal transparent animationType="fade" onRequestClose={() => setAnchor(null)}>
@@ -59,7 +59,7 @@ export function DropdownMenu({ items }: DropdownMenuProps) {
                   }}
                   className="h-12 flex-row items-center gap-3 px-4 active:bg-line"
                 >
-                  <Icon size={20} color={palette.ink.DEFAULT} strokeWidth={2} />
+                  <Icon size={18} color={palette.ink.muted} strokeWidth={1.5} />
                   <Text>{label}</Text>
                 </Pressable>
               ))}

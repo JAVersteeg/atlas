@@ -27,8 +27,6 @@ interface MailActionBarProps {
   onClose: () => void;
   /** Does the action; the bar is closed right after, the list shows the result at once. */
   onAction: (message: MailListItem, change: MailAction) => void;
-  /** The last row of its card has no divider under it. */
-  isLast?: boolean;
 }
 
 /** Takes the place of a message's row after a long press: one icon button per action. */
@@ -38,7 +36,6 @@ export function MailActionBar({
   folders,
   onClose,
   onAction,
-  isLast = false,
 }: MailActionBarProps) {
   const [isPicking, setIsPicking] = useState(false);
 
@@ -53,7 +50,7 @@ export function MailActionBar({
 
   return (
     // Fills the row it covers, so the list does not change height.
-    <View className={`flex-1 bg-surface-raised ${isLast ? '' : 'border-b border-line'}`}>
+    <View className="flex-1 border-b border-line bg-surface-raised">
       <View className="flex-1 flex-row items-center justify-around px-2">
         <ActionButton label="Sluiten" icon={X} color={palette.ink.muted} onPress={onClose} />
         <ActionButton
@@ -128,9 +125,9 @@ function ActionButton({
         onPress={onPress}
         className="h-12 w-12 items-center justify-center rounded active:bg-line"
       >
-        <Icon size={24} color={color} strokeWidth={2} />
+        <Icon size={20} color={color} strokeWidth={1.5} />
         {showDot ? (
-          <View className="absolute right-[6px] top-[8px] h-2.5 w-2.5 rounded-full border border-surface-raised bg-accent" />
+          <View className="absolute right-[10px] top-[11px] h-[7px] w-[7px] rotate-45 bg-accent" />
         ) : null}
       </Pressable>
     </Animated.View>

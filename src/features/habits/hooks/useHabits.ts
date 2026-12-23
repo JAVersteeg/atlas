@@ -15,12 +15,20 @@ export type CheckinsByHabit = Readonly<Record<string, HabitCheckins>>;
 const LOAD_ERROR = 'Gewoontes laden mislukt. Controleer je verbinding.';
 const SAVE_ERROR = 'Opslaan mislukt. Probeer het opnieuw.';
 
-/** Habits plus the check-ins of the days on screen; changes are optimistic and roll back. */
+/** Set when a habit changed on another screen, so the list knows to load again. */
+let changedElsewhere = false;
+
+export function noteHabitChanged(): void {
+  changedElsewhere = true;
+}
+
+/** Habits plus the check-ins of this month and the days on screen; changes are optimistic and roll back. */
 export function useHabits(today: string) {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [checkins, setCheckins] = useState<CheckinsByHabit>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
   // The latest check-ins, readable synchronously so a fast second tap sees the first one.
   const latest = useRef<CheckinsByHabit>({});
 
@@ -28,7 +36,9 @@ export function useHabits(today: string) {
     let cancelled = false;
 
     async function load() {
-      const since = toDayKey(addDays(fromDayKey(today), 1 - HABIT_DAY_COUNT));
+      const firstColumn = toDayKey(addDays(fromDayKey(today), 1 - HABIT_DAY_COUNT));
+      const monthStart = `${today.slice(0, 8)}01`;
+      const since = firstColumn < monthStart ? firstColumn : monthStart;
       const [habitsResult, checkinsResult] = await Promise.all([
         supabase
           .from('habits')
@@ -36,7 +46,12 @@ export function useHabits(today: string) {
           .is('archived_at', null)
           .order('position')
           .order('created_at'),
-        supabase.from('habit_checkins').select('habit_id, day, value').gte('day', since),
+        // Newest first: past the server's row limit only the oldest days would be missing.
+        supabase
+          .from('habit_checkins')
+          .select('habit_id, day, value')
+          .gte('day', since)
+          .order('day', { ascending: false }),
       ]);
       const { data: habitRows, error: habitsError } = habitsResult;
       const { data: checkinRows, error: checkinsError } = checkinsResult;
@@ -63,7 +78,14 @@ export function useHabits(today: string) {
     return () => {
       cancelled = true;
     };
-  }, [today]);
+  }, [today, version]);
+
+  /** Loads again if a habit was changed on another screen; call it when the list is back in view. */
+  const reloadIfChanged = useCallback(() => {
+    if (!changedElsewhere) return;
+    changedElsewhere = false;
+    setVersion((current) => current + 1);
+  }, []);
 
   /** Sets a day's value (null: plain check-in) or clears it (undefined); rolls back on failure. */
   const setDay = useCallback(
@@ -189,5 +211,6 @@ export function useHabits(today: string) {
     updateHabit,
     archiveHabit,
     restoreHabit,
+    reloadIfChanged,
   };
 }

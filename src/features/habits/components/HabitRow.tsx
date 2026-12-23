@@ -15,8 +15,6 @@ interface HabitRowProps {
   onEditValue: (habit: Habit, day: HabitDay) => void;
   onOpen: (habit: Habit) => void;
   onEdit: (habit: Habit) => void;
-  /** The last row has no divider; the table has no frame to close it. */
-  isLast: boolean;
 }
 
 /** A habit's name and its recent days. Tap the name for its history, long-press to edit. */
@@ -28,31 +26,30 @@ export const HabitRow = memo(function HabitRow({
   onEditValue,
   onOpen,
   onEdit,
-  isLast,
 }: HabitRowProps) {
   const numeric = habit.kind === 'numeric';
 
   return (
-    <View // -mx/px 14px: the divider runs to 2px from the screen edge while the content stays on the 16px margin.
-      className={`-mx-[14px] flex-row items-center px-[14px] ${isLast ? '' : 'border-b border-line/60'}`}
-    >
+    <View className="flex-row items-center">
       <Pressable
-        className="flex-1 py-2.5 pr-2 active:opacity-60"
+        className="h-[46px] flex-1 flex-row items-center gap-1.5 pr-2 active:opacity-60"
         onPress={() => onOpen(habit)}
         onLongPress={() => onEdit(habit)}
       >
-        <Text className="text-sm leading-tight" numberOfLines={1}>
+        <Text className="shrink" numberOfLines={1}>
           {habit.name}
         </Text>
+        {habit.unit ? <Text className="text-xs text-ink-subtle">{habit.unit}</Text> : null}
       </Pressable>
-      {days.map((day) => (
+      {days.map((day, index) => (
         <HabitDayCell
           key={day.key}
           label={`${habit.name}, ${day.weekday} ${day.dayOfMonth}`}
           checked={checkins?.has(day.key) ?? false}
           numeric={numeric}
           value={checkins?.get(day.key)}
-          unit={habit.unit}
+          joinsLeft={checkins?.has(days[index - 1]?.key ?? '') ?? false}
+          joinsRight={checkins?.has(days[index + 1]?.key ?? '') ?? false}
           isToday={day.isToday}
           onPress={() => (numeric ? onEditValue(habit, day) : onToggle(habit.id, day.key))}
         />

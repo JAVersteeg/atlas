@@ -7,15 +7,22 @@ const config: Config = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // Inter is the reading voice; Bitter (tabular figures) is for headings and every number
-      // that has to line up. Bitter registers per weight through the expo-font plugin in app.json.
+      // Jost is the reading voice; Marcellus (one weight) is for headings, hours and numbers.
       fontFamily: {
-        sans: ['Inter'],
-        display: ['Bitter'],
-        metric: ['Bitter'],
-        // The dashboard: Marcellus (one weight) for headings and hours, Jost for its text.
-        engraved: ['Marcellus'],
-        geo: ['Jost'],
+        sans: ['Jost'],
+        display: ['Marcellus'],
+      },
+      // A tight scale in dp: 21 for a screen title, 15 for rows and section headings, 12 for asides.
+      fontSize: {
+        '2xs': ['11px', '15px'],
+        xs: ['12px', '16px'],
+        sm: ['13px', '18px'],
+        base: ['15px', '20px'],
+        lg: ['16px', '22px'],
+        xl: ['18px', '24px'],
+        '2xl': ['21px', '28px'],
+        '3xl': ['24px', '30px'],
+        '5xl': ['40px', '48px'],
       },
       colors: palette,
       // Corners, not pills: a small radius for anything with an edge, `full` for real circles.

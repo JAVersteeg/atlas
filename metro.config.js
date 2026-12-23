@@ -15,4 +15,5 @@ config.resolver.blockList = [
   ...ignored,
 ];
 
-module.exports = withNativeWind(config, { input: './global.css' });
+// NativeWind's rem is 14 on native; 16 makes the spacing classes the dp they read as (h-11 = 44).
+module.exports = withNativeWind(config, { input: './global.css', inlineRem: 16 });

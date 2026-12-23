@@ -3,61 +3,54 @@ import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Caption } from '@/components/Typography';
 import type { MailListItem } from '@/features/email/hooks/useMailMessages';
-import { FLAGGED, isUnread, mailDate, senderLabel } from '@/features/email/mailFormat';
+import { FLAGGED, isUnread, mailTime, senderLabel } from '@/features/email/mailFormat';
 import { palette } from '@/theme/palette';
 
 interface MailRowProps {
   message: MailListItem;
-  today: string;
+  /** Shown instead of the time, when the heading above does not name the day. */
+  date?: string;
   onOpen: (messageId: string) => void;
   onLongPress: (message: MailListItem) => void;
-  /** The last row of its card has no divider under it. */
-  isLast?: boolean;
 }
 
-/** One message in a list: sender, date, subject and the start of the text; unread in bold. */
-export const MailRow = memo(function MailRow({
-  message,
-  today,
-  onOpen,
-  onLongPress,
-  isLast = false,
-}: MailRowProps) {
+/** One message in a list: sender and time or date, subject under it; unread brighter, with a diamond. */
+export const MailRow = memo(function MailRow({ message, date, onOpen, onLongPress }: MailRowProps) {
   const unread = isUnread(message.flags);
-  const flagged = message.flags.includes(FLAGGED);
+  const tone = unread ? 'font-medium' : 'text-ink-muted';
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => onOpen(message.id)}
       onLongPress={() => onLongPress(message)}
-      className={`gap-0.5 px-4 py-3 ${flagged ? 'bg-accent-soft active:bg-accent-softLine' : 'active:bg-surface-muted'} ${isLast ? '' : 'border-b border-line'}`}
+      className="active:bg-surface-muted"
     >
-      <View className="flex-row items-center gap-2">
-        {unread ? (
-          <View accessibilityLabel="Ongelezen" className="h-2.5 w-2.5 rounded-full bg-accent" />
-        ) : null}
-        <Text
-          className={`flex-1 text-base ${unread ? 'font-bold' : 'text-ink-muted'}`}
-          numberOfLines={1}
-        >
-          {senderLabel(message.from_name, message.from_address)}
+      <View className="mx-5 h-[60px] justify-center gap-0.5 border-b border-line">
+        <View className="flex-row items-center gap-2">
+          {unread ? (
+            <View
+              accessibilityLabel="Ongelezen"
+              className="ml-px h-[6px] w-[6px] rotate-45 bg-accent"
+            />
+          ) : null}
+          <Text className={`flex-1 ${tone}`} numberOfLines={1}>
+            {senderLabel(message.from_name, message.from_address)}
+          </Text>
+          {message.has_attachments ? (
+            <Paperclip size={13} color={palette.ink.subtle} strokeWidth={1.5} />
+          ) : null}
+          {message.flags.includes(FLAGGED) ? (
+            <Flag size={13} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+          ) : null}
+          <Text className="font-display text-sm text-ink-subtle">
+            {date ?? mailTime(message.sent_at)}
+          </Text>
+        </View>
+        <Text className={`text-sm ${unread ? '' : 'text-ink-subtle'}`} numberOfLines={1}>
+          {message.subject || '(geen onderwerp)'}
         </Text>
-        {flagged ? <Flag size={14} color={palette.accent.DEFAULT} strokeWidth={2} /> : null}
-        {message.has_attachments ? (
-          <Paperclip size={14} color={palette.ink.subtle} strokeWidth={2} />
-        ) : null}
-        <Caption className="text-xs">{mailDate(message.sent_at, today)}</Caption>
       </View>
-      <Text className={`text-sm ${unread ? 'font-semibold' : 'text-ink-muted'}`} numberOfLines={1}>
-        {message.subject || '(geen onderwerp)'}
-      </Text>
-      {message.snippet ? (
-        <Caption className="text-xs" numberOfLines={1}>
-          {message.snippet}
-        </Caption>
-      ) : null}
     </Pressable>
   );
 });

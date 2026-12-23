@@ -43,6 +43,7 @@ export function EmailScreen() {
   return (
     <Screen
       title={folder ? folderLabel(folder.path) : 'E-mail'}
+      aside={folder && unread[folder.id] ? `${unread[folder.id]} ongelezen` : undefined}
       onRefresh={refresh}
       onTitlePress={
         folder

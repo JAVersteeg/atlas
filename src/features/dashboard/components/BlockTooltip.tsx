@@ -57,15 +57,13 @@ export function BlockTooltip({ block, anchorX, containerWidth, top, onClose }: B
       <View className="gap-1 border border-accent-softLine bg-surface-raised px-3 py-2.5">
         <View className="flex-row items-center gap-2">
           <View className="h-2.5 w-2.5 border" style={swatch(block.kind)} />
-          <Text className="font-engraved text-sm font-normal text-accent-softFg">
-            {blockTime(block)}
-          </Text>
+          <Text className="font-display text-sm text-accent-softFg">{blockTime(block)}</Text>
         </View>
-        <Text className="font-geo text-base font-normal" numberOfLines={2}>
+        <Text className="text-base" numberOfLines={2}>
           {block.title || 'Afspraak'}
         </Text>
         {block.location ? (
-          <Text className="font-geo text-xs font-normal text-ink-subtle" numberOfLines={1}>
+          <Text className="text-xs text-ink-subtle" numberOfLines={1}>
             {block.location}
           </Text>
         ) : null}

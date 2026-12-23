@@ -40,7 +40,7 @@ export function ConfirmDialog({
           onPress={onConfirm}
           className="h-11 justify-center rounded border border-danger-line bg-danger-soft px-4"
         >
-          <Text className="font-semibold text-danger-softFg">{confirmLabel}</Text>
+          <Text className="font-medium text-danger-softFg">{confirmLabel}</Text>
         </Pressable>
       </View>
     </Dialog>

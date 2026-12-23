@@ -29,19 +29,21 @@ export const ExercisePickerRow = memo(function ExercisePickerRow({
       accessibilityRole="button"
       accessibilityLabel={`${exercise.name}${isDone ? ', al gedaan' : ''}`}
       onPress={() => onPress(exercise)}
-      className="min-h-14 flex-row items-center gap-3 border-b border-line px-4 py-3 active:bg-surface-muted"
+      className="active:bg-surface-muted"
     >
-      <Text numberOfLines={1} className="flex-1 text-base text-ink">
-        {before}
-        {match ? <Text className="font-semibold text-accent">{match}</Text> : null}
-        {after}
-      </Text>
-      {isDone ? (
-        <View className="flex-row items-center gap-1">
-          <Check size={16} color={palette.success.DEFAULT} strokeWidth={2.5} />
-          <Text className="text-sm text-success">Gedaan</Text>
-        </View>
-      ) : null}
+      <View className="mx-5 h-[46px] flex-row items-center gap-3 border-b border-line">
+        <Text numberOfLines={1} className="flex-1">
+          {before}
+          {match ? <Text className="font-medium text-accent">{match}</Text> : null}
+          {after}
+        </Text>
+        {isDone ? (
+          <View className="flex-row items-center gap-1">
+            <Check size={14} color={palette.success.DEFAULT} strokeWidth={2} />
+            <Text className="text-xs text-success-softFg">Gedaan</Text>
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
 });

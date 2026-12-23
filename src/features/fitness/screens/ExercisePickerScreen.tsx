@@ -11,9 +11,10 @@ import {
 } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
+import { HeaderButton } from '@/components/HeaderButton';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Text } from '@/components/Text';
-import { SectionBand } from '@/components/SectionBand';
+import { SectionHeader } from '@/components/SectionHeader';
 import { Caption } from '@/components/Typography';
 import { CATEGORIES, CATEGORY_LABELS } from '@/features/fitness/categories';
 import { Chip } from '@/components/Chip';
@@ -79,26 +80,17 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
       <ScreenHeader
         title="Oefening kiezen"
         onBack={navigation.goBack}
-        actions={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Nieuwe oefening"
-            onPress={startCreating}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Plus size={26} color={palette.white} strokeWidth={2} />
-          </Pressable>
-        }
+        actions={<HeaderButton icon={Plus} label="Nieuwe oefening" onPress={startCreating} />}
       />
 
-      <View className="gap-3 pb-2 pt-2">
+      <View className="gap-3 pb-1">
         <View
-          className={`mx-4 h-12 flex-row items-center rounded border bg-surface-muted pl-3 ${isSearchFocused ? 'border-accent' : 'border-line'}`}
+          className={`mx-5 h-12 flex-row items-center border-b ${isSearchFocused ? 'border-accent-strong' : 'border-line'}`}
         >
           <Search
-            size={20}
+            size={18}
             color={isSearchFocused ? palette.accent.DEFAULT : palette.ink.subtle}
-            strokeWidth={2}
+            strokeWidth={1.5}
           />
           <TextInput
             value={query}
@@ -121,10 +113,9 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
               onPress={() => setQuery('')}
               className="h-12 w-12 items-center justify-center"
             >
-              <X size={20} color={palette.ink.muted} strokeWidth={2} />
+              <X size={18} color={palette.ink.muted} strokeWidth={1.5} />
             </Pressable>
           ) : null}
-          <View className="h-6 w-px bg-line" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
@@ -132,19 +123,19 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
             }
             accessibilityState={{ expanded: showFilters }}
             onPress={() => setShowFilters((open) => !open)}
-            className="h-12 w-12 items-center justify-center"
+            className="-mr-3 h-12 w-12 items-center justify-center"
           >
             <View
               className={`h-9 w-9 items-center justify-center rounded ${showFilters ? 'bg-accent-soft' : ''}`}
             >
               <SlidersHorizontal
-                size={20}
+                size={18}
                 color={showFilters || category ? palette.accent.DEFAULT : palette.ink.muted}
-                strokeWidth={2}
+                strokeWidth={1.5}
               />
               {/* An active filter stays visible while the chips are hidden. */}
               {category && !showFilters ? (
-                <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" />
+                <View className="absolute right-1 top-1 h-[6px] w-[6px] rotate-45 bg-accent" />
               ) : null}
             </View>
           </Pressable>
@@ -155,7 +146,7 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="gap-2 px-4"
+            contentContainerClassName="gap-2 px-5"
           >
             <Chip label="Alle" selected={category === null} onPress={() => setCategory(null)} />
             {CATEGORIES.map((key) => (
@@ -168,7 +159,7 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
             ))}
           </ScrollView>
         ) : null}
-        {error ? <Caption className="px-4 text-danger-softFg">{error}</Caption> : null}
+        {error ? <Caption className="px-5 text-danger-softFg">{error}</Caption> : null}
       </View>
 
       {isLoading ? (
@@ -181,7 +172,9 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
           keyboardDismissMode="on-drag"
           stickySectionHeadersEnabled
           contentContainerClassName="pb-10"
-          renderSectionHeader={({ section }) => <SectionBand title={section.title} />}
+          renderSectionHeader={({ section }) => (
+            <SectionHeader title={section.title} className="mx-5" />
+          )}
           renderItem={({ item: exercise }) => (
             <ExercisePickerRow
               exercise={exercise}
@@ -196,16 +189,16 @@ export function ExercisePickerScreen({ navigation, route }: ExercisePickerScreen
                 accessibilityRole="button"
                 accessibilityLabel={`Nieuwe oefening ${typedName}`}
                 onPress={startCreating}
-                className="min-h-16 flex-row items-center gap-3 border-b border-line px-4 py-3 active:bg-surface-muted"
+                className="h-[60px] flex-row items-center gap-3 px-5 active:bg-surface-muted"
               >
-                <View className="h-10 w-10 items-center justify-center rounded border border-accent-softLine bg-accent-soft">
-                  <Plus size={20} color={palette.accent.softFg} strokeWidth={2.25} />
+                <View className="h-9 w-9 items-center justify-center rounded border border-accent-softLine bg-accent-soft">
+                  <Plus size={17} color={palette.accent.softFg} strokeWidth={1.5} />
                 </View>
                 <View className="flex-1 gap-0.5">
-                  <Text numberOfLines={1} className="text-base font-semibold text-accent">
+                  <Text numberOfLines={1} className="text-accent-softFg">
                     {typedName}
                   </Text>
-                  <Caption>Nieuwe oefening toevoegen</Caption>
+                  <Caption className="text-xs text-ink-subtle">Nieuwe oefening toevoegen</Caption>
                 </View>
               </Pressable>
             ) : undefined

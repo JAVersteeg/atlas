@@ -37,9 +37,9 @@ function MonthArrow({ direction, onPress }: MonthArrowProps) {
       accessibilityRole="button"
       accessibilityLabel={direction === 'back' ? 'Vorige maand' : 'Volgende maand'}
       onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded border border-line bg-surface-raised active:bg-line"
+      className="h-11 w-11 items-center justify-center rounded active:bg-line"
     >
-      <Icon size={22} color={palette.ink.DEFAULT} strokeWidth={2} />
+      <Icon size={19} color={palette.accent.DEFAULT} strokeWidth={1.5} />
     </Pressable>
   );
 }
@@ -81,7 +81,7 @@ export function DatePickerDialog({
               hitSlop={6}
               className="h-9 w-9 items-center justify-center rounded border border-line bg-surface-muted active:bg-line"
             >
-              <CalendarX size={18} color={palette.ink.muted} strokeWidth={2} />
+              <CalendarX size={18} color={palette.ink.muted} strokeWidth={1.5} />
             </Pressable>
           ) : null}
         </View>
@@ -120,7 +120,7 @@ export function DatePickerDialog({
                 >
                   <Text
                     className={
-                      selected ? 'font-semibold text-accent-fg' : inMonth ? '' : 'text-ink-subtle'
+                      selected ? 'font-medium text-accent-fg' : inMonth ? '' : 'text-ink-subtle'
                     }
                   >
                     {Number(day.slice(8))}

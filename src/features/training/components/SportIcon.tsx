@@ -33,7 +33,7 @@ export function SportIcon({ sport, size = 18, color }: SportIconProps) {
     <Icon
       size={size}
       color={color}
-      strokeWidth={1.75}
+      strokeWidth={1.5}
       accessible
       accessibilityLabel={sportLabel(sport)}
     />

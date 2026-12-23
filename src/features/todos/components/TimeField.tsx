@@ -27,7 +27,7 @@ function StepButton({ label, onPress, children }: StepButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded border border-line bg-surface-raised active:bg-line"
+      className="h-11 w-11 items-center justify-center rounded active:bg-line"
     >
       {children}
     </Pressable>
@@ -48,7 +48,7 @@ export function TimeField({ label, value, onChange }: TimeFieldProps) {
       <SmallHeader className="text-ink-muted">{label}</SmallHeader>
       <View className="flex-row items-center gap-3">
         <StepButton label="Een kwartier eerder" onPress={() => stepBy(-STEP_MINUTES)}>
-          <Minus size={22} color={palette.ink.DEFAULT} strokeWidth={2} />
+          <Minus size={19} color={palette.accent.DEFAULT} strokeWidth={1.5} />
         </StepButton>
         <TextInput
           accessibilityLabel={label}
@@ -63,11 +63,11 @@ export function TimeField({ label, value, onChange }: TimeFieldProps) {
             const time = normalizeTime(text);
             if (time) onChange(time);
           }}
-          className={`w-28 border-b-2 py-0 text-center font-metric text-3xl text-ink ${draft === null ? 'border-line' : 'border-accent'}`}
+          className={`w-28 border-b py-0 text-center font-display text-3xl text-ink ${draft === null ? 'border-line' : 'border-accent'}`}
           style={{ fontVariant: ['tabular-nums'] }}
         />
         <StepButton label="Een kwartier later" onPress={() => stepBy(STEP_MINUTES)}>
-          <Plus size={22} color={palette.ink.DEFAULT} strokeWidth={2} />
+          <Plus size={19} color={palette.accent.DEFAULT} strokeWidth={1.5} />
         </StepButton>
       </View>
     </View>

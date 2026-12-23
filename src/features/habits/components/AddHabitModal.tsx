@@ -49,7 +49,7 @@ export function AddHabitModal({ onAdd, onClose }: AddHabitModalProps) {
           onPress={submit}
           className={`h-11 justify-center rounded bg-accent px-4 ${canAdd ? '' : 'opacity-40'}`}
         >
-          <Text className="font-semibold text-accent-fg">Toevoegen</Text>
+          <Text className="font-medium text-accent-fg">Toevoegen</Text>
         </Pressable>
       </View>
     </Dialog>

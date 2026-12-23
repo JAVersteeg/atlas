@@ -45,7 +45,7 @@ export function HabitRemindersModal({ onClose }: HabitRemindersModalProps) {
             onPress={openSettings}
             className="h-11 items-center justify-center rounded bg-accent"
           >
-            <Text className="font-semibold text-accent-fg">Open instellingen</Text>
+            <Text className="font-medium text-accent-fg">Open instellingen</Text>
           </Pressable>
         </View>
       ) : null}
@@ -62,7 +62,7 @@ export function HabitRemindersModal({ onClose }: HabitRemindersModalProps) {
               key={reminder.time}
               className="min-h-12 flex-row items-center gap-3 border-t border-line py-2"
             >
-              <Text className="font-metric text-xl" style={{ fontVariant: ['tabular-nums'] }}>
+              <Text className="font-display text-xl" style={{ fontVariant: ['tabular-nums'] }}>
                 {reminder.time}
               </Text>
               <Text numberOfLines={1} className="flex-1 text-ink-muted">
@@ -74,7 +74,7 @@ export function HabitRemindersModal({ onClose }: HabitRemindersModalProps) {
                 onPress={() => void remove(reminder.time)}
                 className="h-11 w-11 items-center justify-center"
               >
-                <X size={20} color={palette.ink.muted} strokeWidth={2} />
+                <X size={18} color={palette.ink.muted} strokeWidth={1.5} />
               </Pressable>
             </View>
           ))}
@@ -110,7 +110,7 @@ export function HabitRemindersModal({ onClose }: HabitRemindersModalProps) {
               onPress={submit}
               className="h-11 justify-center rounded bg-accent px-4"
             >
-              <Text className="font-semibold text-accent-fg">Toevoegen</Text>
+              <Text className="font-medium text-accent-fg">Toevoegen</Text>
             </Pressable>
           </>
         ) : (
@@ -128,8 +128,8 @@ export function HabitRemindersModal({ onClose }: HabitRemindersModalProps) {
               onPress={() => setAdding(true)}
               className={`h-11 flex-1 flex-row items-center justify-center gap-2 rounded bg-accent px-4 ${full ? 'opacity-40' : ''}`}
             >
-              <Plus size={18} color={palette.accent.fg} strokeWidth={2.5} />
-              <Text className="font-semibold text-accent-fg">
+              <Plus size={18} color={palette.accent.fg} strokeWidth={1.5} />
+              <Text className="font-medium text-accent-fg">
                 {full ? `Maximaal ${MAX_HABIT_REMINDERS}` : 'Tijdstip toevoegen'}
               </Text>
             </Pressable>

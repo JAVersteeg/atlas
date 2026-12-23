@@ -8,7 +8,7 @@ import type { FlaggedMail } from '@/features/dashboard/hooks/useMailSummary';
 import { senderLabel } from '@/features/email/mailFormat';
 import { SportIcon } from '@/features/training/components/SportIcon';
 import type { TrainingDay } from '@/features/training/nextTrainings';
-import { fromDayKey } from '@/lib/days';
+import { capitalize, fromDayKey } from '@/lib/days';
 import { palette } from '@/theme/palette';
 
 interface DashboardFooterProps {
@@ -23,17 +23,14 @@ interface DashboardFooterProps {
 
 function trainingTitle(day: string, today: string): string {
   if (differenceInCalendarDays(fromDayKey(day), fromDayKey(today)) === 1) return 'Morgen';
-  const name = format(fromDayKey(day), 'EEEE', { locale: nl });
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return capitalize(format(fromDayKey(day), 'EEEE', { locale: nl }));
 }
 
 function Heading({ title, aside }: { title: string; aside?: string }) {
   return (
     <View className="mb-1.5 flex-row items-baseline justify-between">
-      <Text className="font-engraved text-base font-normal">{title}</Text>
-      {aside ? (
-        <Text className="font-geo text-[11px] font-normal text-ink-subtle">{aside}</Text>
-      ) : null}
+      <Text className="font-display text-base">{title}</Text>
+      {aside ? <Text className="text-xs text-ink-subtle">{aside}</Text> : null}
     </View>
   );
 }
@@ -50,7 +47,7 @@ export function DashboardFooter({
 }: DashboardFooterProps) {
   const unreadLabel = unread === null ? undefined : `${unread} ongelezen`;
   return (
-    <View className="mt-5 flex-row gap-4 border-t border-accent-softLine pt-3">
+    <View className="mt-2 flex-row gap-5 border-t border-line pt-5">
       <View className="flex-1">
         <Pressable accessibilityRole="button" onPress={onOpenInbox}>
           <Heading title="Post" aside={flagged.length > 0 ? unreadLabel : undefined} />
@@ -65,8 +62,8 @@ export function DashboardFooter({
                 onPress={() => onOpenMail(mail.id)}
                 className="flex-row items-center gap-1.5 py-1"
               >
-                <Flag size={13} color={palette.accent.DEFAULT} strokeWidth={2} />
-                <Text className="flex-1 font-geo text-sm font-normal" numberOfLines={1}>
+                <Flag size={13} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+                <Text className="flex-1 text-sm" numberOfLines={1}>
                   {senderLabel(mail.from_name, mail.from_address)}
                 </Text>
               </Pressable>
@@ -74,10 +71,8 @@ export function DashboardFooter({
           </View>
         ) : (
           <Pressable accessibilityRole="button" onPress={onOpenInbox} className="py-1">
-            <Text className="font-engraved text-xl font-normal">{unread ?? '–'}</Text>
-            <Text className="font-geo text-xs font-normal text-ink-subtle">
-              ongelezen, niets gemarkeerd
-            </Text>
+            <Text className="font-display text-xl">{unread ?? '–'}</Text>
+            <Text className="text-xs text-ink-subtle">ongelezen, niets gemarkeerd</Text>
           </Pressable>
         )}
       </View>
@@ -92,15 +87,15 @@ export function DashboardFooter({
           <View className="gap-1">
             {training.items.map((item) => (
               <View key={item.id} className="flex-row items-center gap-2 py-1">
-                <SportIcon sport={item.sport} color={palette.calendar.sport} />
-                <Text className="flex-1 font-geo text-sm font-normal" numberOfLines={1}>
+                <SportIcon sport={item.sport} size={15} color={palette.calendar.sport} />
+                <Text className="flex-1 text-sm" numberOfLines={1}>
                   {item.name}
                 </Text>
               </View>
             ))}
           </View>
         ) : (
-          <Text className="py-1 font-geo text-sm font-normal text-ink-subtle">Niets gepland</Text>
+          <Text className="py-1 text-sm text-ink-subtle">Niets gepland</Text>
         )}
       </Pressable>
     </View>

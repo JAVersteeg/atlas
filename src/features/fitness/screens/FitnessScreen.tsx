@@ -1,15 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { addDays } from 'date-fns';
-import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native';
+import { Dumbbell } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Caption, SectionTitle } from '@/components/Typography';
-import { DayExerciseCard } from '@/features/fitness/components/DayExerciseCard';
+import { Switcher } from '@/components/Switcher';
+import { Caption } from '@/components/Typography';
+import { DayExerciseRow } from '@/features/fitness/components/DayExerciseRow';
 import { useDaySets, type DayExercise } from '@/features/fitness/hooks/useDaySets';
 import { dayLabel } from '@/features/fitness/sets';
 import { useToday } from '@/hooks/useToday';
@@ -40,49 +41,34 @@ export function FitnessScreen() {
 
   return (
     <Screen title="Fitness" onBack={navigation.goBack}>
-      <View className="flex-row items-center justify-between">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Vorige dag"
-          onPress={() => shift(-1)}
-          className="h-11 w-11 items-center justify-center rounded"
-        >
-          <ChevronLeft size={24} color={palette.ink.DEFAULT} strokeWidth={2} />
-        </Pressable>
-        <SectionTitle>{dayLabel(day, today)}</SectionTitle>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volgende dag"
-          disabled={day >= today}
-          onPress={() => shift(1)}
-          className={`h-11 w-11 items-center justify-center rounded ${day >= today ? 'opacity-30' : ''}`}
-        >
-          <ChevronRight size={24} color={palette.ink.DEFAULT} strokeWidth={2} />
-        </Pressable>
-      </View>
-
-      {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
-      {isLoading ? (
-        <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
-      ) : exercises.length === 0 ? (
-        <EmptyState
-          icon={Dumbbell}
-          title="Geen training"
-          body="Er zijn op deze dag geen oefeningen gelogd."
+      <View>
+        <Switcher
+          label={dayLabel(day, today)}
+          previousLabel="Vorige dag"
+          nextLabel="Volgende dag"
+          onPrevious={() => shift(-1)}
+          onNext={day < today ? () => shift(1) : undefined}
+          onPressLabel={() => setSelection({ day: today, today })}
         />
-      ) : (
-        exercises.map((entry) => (
-          <DayExerciseCard key={entry.exercise.id} entry={entry} onPress={openExercise} />
-        ))
-      )}
-
-      <Pressable
-        accessibilityRole="button"
+        {error ? <Caption className="text-danger-softFg">{error}</Caption> : null}
+        {isLoading ? (
+          <ActivityIndicator color={palette.accent.DEFAULT} className="py-10" />
+        ) : exercises.length === 0 ? (
+          <EmptyState
+            icon={Dumbbell}
+            title="Geen training"
+            body="Er zijn op deze dag geen oefeningen gelogd."
+          />
+        ) : (
+          exercises.map((entry) => (
+            <DayExerciseRow key={entry.exercise.id} entry={entry} onPress={openExercise} />
+          ))
+        )}
+      </View>
+      <Button
+        label="Oefening toevoegen"
         onPress={() => navigation.navigate('ExercisePicker', { day })}
-        className="h-12 items-center justify-center rounded bg-accent active:bg-accent-strong"
-      >
-        <Text className="font-semibold text-accent-fg">+ Oefening</Text>
-      </Pressable>
+      />
     </Screen>
   );
 }

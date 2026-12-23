@@ -19,7 +19,8 @@ Personal life tracker for one user (the owner): fitness and health from Garmin, 
 - Import with `@/` (→ `src/`). Named exports only (except `App.tsx`); components are function declarations with `interface XProps`. No `any`.
 - Feature folders in `src/features/<feature>/` with `components/ hooks/ screens/`; screens are thin, logic lives in hooks or pure files beside them.
 - Style with NativeWind `className`; inline `style` only for dynamic values. Colours come from `src/theme/palette.ts` (Tailwind classes, or `palette` for props that cannot read a class); hex literals elsewhere fail lint. Corners are near-square.
-- Text goes through `@/components/Text` (Inter 500 in ink by default). Headings and numbers use Bitter: `ScreenTitle`, `SectionTitle`, `SmallHeader`, `Metric` in `Typography.tsx`.
+- Text goes through `@/components/Text` (Jost 15 in ink by default). Headings, times and numbers use Marcellus, which has one weight (never bold): `ScreenTitle`, `SectionTitle`, `SmallHeader`, `Metric` in `Typography.tsx`.
+- Lists are rows on hairlines under a `SectionHeader`, not cards. Anything over time or on a range goes on the shared `Scale`.
 - Every Supabase result has its `error` read (lint rule).
 - Days are `yyyy-MM-dd` strings (`toDayKey`/`fromDayKey` in `src/lib/days.ts`); never `parseISO`.
 - `src/types/database.ts` is hand-written; update it with every migration.

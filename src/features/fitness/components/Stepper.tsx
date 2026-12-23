@@ -2,12 +2,17 @@ import { Minus, Plus, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { SmallHeader } from '@/components/Typography';
 import { stepValue } from '@/features/fitness/sets';
 import { palette } from '@/theme/palette';
 
 interface StepperProps {
   label: string;
+  /** Shown small behind the number. */
+  unit?: string;
+  /** A quiet note at the right end of the label row. */
+  aside?: string;
   value: number;
   step: number;
   /** The lowest value the − button reaches. */
@@ -33,9 +38,9 @@ function StepButton({ icon: Icon, label, onPress }: StepButtonProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-14 w-16 items-center justify-center rounded border border-line bg-surface-raised active:bg-line"
+      className="h-14 w-16 items-center justify-center rounded active:bg-surface-raised"
     >
-      <Icon size={26} color={palette.ink.DEFAULT} strokeWidth={1.75} />
+      <Icon size={22} color={palette.accent.DEFAULT} strokeWidth={1.5} />
     </Pressable>
   );
 }
@@ -43,6 +48,8 @@ function StepButton({ icon: Icon, label, onPress }: StepButtonProps) {
 /** A labelled number with −/+ buttons that can also be typed, FitNotes-style. */
 export function Stepper({
   label,
+  unit,
+  aside,
   value,
   step,
   min,
@@ -61,32 +68,35 @@ export function Stepper({
   };
 
   return (
-    <View className="gap-6">
-      <View className="flex-row items-end justify-between border-b border-line pb-1">
-        <SmallHeader className="text-ink-muted">{label}</SmallHeader>
+    <View className="gap-1">
+      <View className="flex-row items-baseline justify-between">
+        <SmallHeader>{label}</SmallHeader>
+        {aside ? <Text className="text-xs text-ink-subtle">{aside}</Text> : null}
         {labelAction}
       </View>
-      <View className="flex-row items-center justify-center gap-4">
+      <View className="-mx-5 flex-row items-center justify-between">
         <StepButton
           icon={Minus}
           label={`${label} omlaag`}
           onPress={() => stepTo(Math.max(min, stepValue(value, step, -1)))}
         />
-        <TextInput
-          accessibilityLabel={label}
-          value={draft ?? format(value)}
-          keyboardType={keyboardType}
-          selectTextOnFocus
-          onFocus={() => setDraft(format(value))}
-          onBlur={() => setDraft(null)}
-          onChangeText={(next) => {
-            setDraft(next);
-            const parsed = parse(next);
-            if (parsed !== null) onChange(parsed);
-          }}
-          className={`w-32 border-b-2 py-0 text-center font-metric text-5xl text-ink ${focused ? 'border-accent' : 'border-line'}`}
-          style={{ fontVariant: ['tabular-nums'] }}
-        />
+        <View className="flex-row items-baseline gap-1.5">
+          <TextInput
+            accessibilityLabel={label}
+            value={draft ?? format(value)}
+            keyboardType={keyboardType}
+            selectTextOnFocus
+            onFocus={() => setDraft(format(value))}
+            onBlur={() => setDraft(null)}
+            onChangeText={(next) => {
+              setDraft(next);
+              const parsed = parse(next);
+              if (parsed !== null) onChange(parsed);
+            }}
+            className={`min-w-12 border-b p-0 text-center font-display text-5xl text-ink ${focused ? 'border-accent' : 'border-transparent'}`}
+          />
+          {unit ? <Text className="text-[14px] text-ink-subtle">{unit}</Text> : null}
+        </View>
         <StepButton
           icon={Plus}
           label={`${label} omhoog`}

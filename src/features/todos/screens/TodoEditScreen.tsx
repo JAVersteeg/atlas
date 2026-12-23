@@ -1,18 +1,18 @@
-import { type NavigationAction, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Trash2 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, TextInput, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { HeaderButton } from '@/components/HeaderButton';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Caption } from '@/components/Typography';
+import { ContextField } from '@/features/todos/components/ContextField';
 import { DatePickerDialog } from '@/features/todos/components/DatePickerDialog';
-import { NotesField } from '@/features/todos/components/NotesField';
+import { NotesField } from '@/features/notes/components/NotesField';
 import { ListPickerDialog } from '@/features/todos/components/ListPickerDialog';
 import { ReminderDialog } from '@/features/todos/components/ReminderDialog';
-import { SettingRow } from '@/features/todos/components/SettingRow';
+import { SettingRow } from '@/components/SettingRow';
 import { dueLabel } from '@/features/todos/dueLabel';
 import { useTodoEditor } from '@/features/todos/hooks/useTodoEditor';
 import { useTodoLists, type TodoList } from '@/features/todos/hooks/useTodoLists';
@@ -21,54 +21,19 @@ import {
   formFromTodo,
   leaveOutcome,
   reminderSummary,
-  TODO_CONTEXT_LABELS,
-  type TodoContext,
   type TodoFormValues,
   type TodoPayload,
 } from '@/features/todos/todoForm';
+import { useSaveOnLeave } from '@/hooks/useSaveOnLeave';
 import { useToday } from '@/hooks/useToday';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
+const SAVE_ERROR = 'Opslaan mislukt. Probeer het opnieuw.';
+
 type TodoEditScreenProps = NativeStackScreenProps<RootStackParamList, 'TodoEdit'>;
 
-interface ContextRowProps {
-  value: TodoContext;
-  onChange: (value: TodoContext) => void;
-}
-
-/** Work or private, two buttons on one hairline row. */
-function ContextRow({ value, onChange }: ContextRowProps) {
-  return (
-    <View className="min-h-12 flex-row items-center gap-2.5 border-t border-line py-2.5">
-      <Text className="w-28 font-engraved text-sm font-normal text-ink-muted">Soort</Text>
-      <View className="flex-1 flex-row gap-2">
-        {(['private', 'work'] as const).map((option) => (
-          <Pressable
-            key={option}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === option }}
-            onPress={() => onChange(option)}
-            className={`border px-3 py-1.5 ${
-              value === option ? 'border-accent bg-surface-muted' : 'border-line'
-            }`}
-          >
-            <Text
-              className={`font-geo text-base font-normal ${
-                value === option ? 'text-ink' : 'text-ink-subtle'
-              }`}
-            >
-              {TODO_CONTEXT_LABELS[option]}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 interface TodoFormProps {
-  navigation: TodoEditScreenProps['navigation'];
   initial: TodoFormValues;
   lists: TodoList[];
   today: string;
@@ -78,12 +43,13 @@ interface TodoFormProps {
   loadError: string | null;
   /** Resolves to an error, or null once saved. */
   onSave: (payload: TodoPayload) => Promise<string | null>;
+  /** Stores only the notes, right after a checkbox was tapped; resolves to true once stored. */
+  onSaveNotes: (notes: string) => Promise<boolean>;
   /** Resolves to true once the todo is gone. */
   onDelete: () => Promise<boolean>;
 }
 
 function TodoForm({
-  navigation,
   initial,
   lists,
   today,
@@ -91,50 +57,42 @@ function TodoForm({
   onBack,
   loadError,
   onSave,
+  onSaveNotes,
   onDelete,
 }: TodoFormProps) {
-  const [initialValues] = useState(initial);
+  // What is stored: the form is dirty when it differs.
+  const [initialValues, setInitialValues] = useState(initial);
   const [values, setValues] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  // Saved or deleted: the screen closes, replaying the back action that was held up.
-  const [exit, setExit] = useState<{ action: NavigationAction | null } | null>(null);
   const [picker, setPicker] = useState<'list' | 'date' | 'reminder' | null>(null);
-  const saving = useRef(false);
   const set = (changes: Partial<TodoFormValues>) =>
     setValues((previous) => ({ ...previous, ...changes }));
   const dirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
-  // Leave only after the render that lifts the guard.
-  useEffect(() => {
-    if (!exit) return;
-    if (exit.action) navigation.dispatch(exit.action);
-    else onBack();
-  }, [exit, navigation, onBack]);
+  // One after the other, so the last tap is what stays stored.
+  const noteSaves = useRef<Promise<void>>(Promise.resolve());
 
-  // Every way back (header, hardware key, gesture) lands here: changes are saved, not asked about.
-  async function leave(action: NavigationAction) {
-    if (saving.current) return;
+  async function save(): Promise<string | null> {
+    await noteSaves.current;
     const outcome = leaveOutcome(values, initialValues);
-    if (outcome.action === 'leave') {
-      setExit({ action });
-      return;
-    }
-    if (outcome.action === 'stay') {
-      setError(outcome.error);
-      return;
-    }
-    saving.current = true;
-    const saveError = await onSave(outcome.payload);
-    saving.current = false;
-    setError(saveError);
-    if (saveError === null) setExit({ action });
+    if (outcome.action === 'leave') return null;
+    return outcome.action === 'stay' ? outcome.error : onSave(outcome.payload);
   }
-  usePreventRemove(dirty && !exit, ({ data }) => void leave(data.action));
+  const { error, setError, close } = useSaveOnLeave(dirty, save);
+
+  function toggleTask(notes: string) {
+    set({ notes });
+    if (isNew) return;
+    noteSaves.current = noteSaves.current.then(async () => {
+      const ok = await onSaveNotes(notes);
+      if (ok) setInitialValues((previous) => ({ ...previous, notes }));
+      setError(ok ? null : SAVE_ERROR);
+    });
+  }
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   async function remove() {
     setConfirmingDelete(false);
-    if (await onDelete()) setExit({ action: null });
+    if (await onDelete()) close();
     else setError('Verwijderen mislukt. Probeer het opnieuw.');
   }
 
@@ -144,14 +102,12 @@ function TodoForm({
       onBack={onBack}
       actions={
         isNew ? undefined : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Verwijderen"
+          <HeaderButton
+            icon={Trash2}
+            label="Verwijderen"
+            color={palette.danger.DEFAULT}
             onPress={() => setConfirmingDelete(true)}
-            className="h-11 w-11 items-center justify-center"
-          >
-            <Trash2 size={24} color={palette.danger.DEFAULT} strokeWidth={2} />
-          </Pressable>
+          />
         )
       }
       // Only room for what stops you leaving: a missing title or a failed save.
@@ -160,12 +116,12 @@ function TodoForm({
           <Caption className="text-danger-softFg">{error ?? loadError}</Caption>
         ) : undefined
       }
-      roomBelow
+      fill
     >
-      <View>
+      <View className="grow">
         <TextInput
           accessibilityLabel="Titel"
-          className="pb-3 pt-1 font-engraved text-2xl text-ink"
+          className="px-0 pb-3 pt-1 font-display text-[20px] leading-[26px] text-ink"
           placeholder="Titel"
           placeholderTextColor={palette.ink.subtle}
           value={values.title}
@@ -173,7 +129,7 @@ function TodoForm({
           autoFocus={isNew}
           multiline
         />
-        <ContextRow value={values.context} onChange={(context) => set({ context })} />
+        <ContextField value={values.context} onPress={(context) => set({ context })} />
         {lists.length > 1 ? (
           <SettingRow
             label="Lijst"
@@ -195,7 +151,11 @@ function TodoForm({
           }
           onPress={() => setPicker('reminder')}
         />
-        <NotesField value={values.notes} onChange={(notes) => set({ notes })} />
+        <NotesField
+          value={values.notes}
+          onChange={(notes) => set({ notes })}
+          onToggleTask={toggleTask}
+        />
       </View>
       {picker === 'list' ? (
         <ListPickerDialog
@@ -257,7 +217,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
 
   async function save(payload: TodoPayload): Promise<string | null> {
     if (await editor.save(payload)) return null;
-    return 'Opslaan mislukt. Probeer het opnieuw.';
+    return SAVE_ERROR;
   }
 
   if (!ready) {
@@ -274,7 +234,6 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
 
   return (
     <TodoForm
-      navigation={navigation}
       initial={
         editor.todo
           ? formFromTodo(editor.todo)
@@ -286,6 +245,7 @@ export function TodoEditScreen({ navigation, route }: TodoEditScreenProps) {
       onBack={navigation.goBack}
       loadError={listsError}
       onSave={save}
+      onSaveNotes={editor.saveNotes}
       onDelete={editor.remove}
     />
   );

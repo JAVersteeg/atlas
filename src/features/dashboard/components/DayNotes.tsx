@@ -24,7 +24,7 @@ export function DayNotes({ notes, onDismiss }: DayNotesProps) {
             className="flex-row items-center gap-2.5 border border-line-strong bg-surface-muted py-1 pl-3"
           >
             <Icon size={18} color={palette.ink.subtle} strokeWidth={1.5} />
-            <Text className="flex-1 font-geo text-sm font-normal" numberOfLines={2}>
+            <Text className="flex-1 text-sm" numberOfLines={2}>
               {note.title}
             </Text>
             <Pressable
@@ -33,7 +33,7 @@ export function DayNotes({ notes, onDismiss }: DayNotesProps) {
               onPress={() => onDismiss(note.id)}
               className="h-11 w-11 items-center justify-center"
             >
-              <X size={16} color={palette.ink.subtle} strokeWidth={2} />
+              <X size={16} color={palette.ink.subtle} strokeWidth={1.5} />
             </Pressable>
           </View>
         );

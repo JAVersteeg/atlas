@@ -47,7 +47,7 @@ export function ArchivedHabitsModal({
                     onPress={() => onRestore(habit)}
                     className="h-11 justify-center px-3"
                   >
-                    <Text className="font-semibold text-accent">Terugzetten</Text>
+                    <Text className="font-medium text-accent">Terugzetten</Text>
                   </Pressable>
                 </View>
               ))}

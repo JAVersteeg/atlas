@@ -7,6 +7,8 @@ import type { Database } from '@/types/database';
 
 type TrainingInsert = Database['public']['Tables']['planned_trainings']['Insert'];
 
+const byDay = (a: PlannedTraining, b: PlannedTraining) => a.day.localeCompare(b.day);
+
 const LOAD_ERROR = 'Trainingen laden mislukt. Controleer je verbinding.';
 const SAVE_ERROR = 'Opslaan mislukt. Probeer het opnieuw.';
 
@@ -52,10 +54,30 @@ export function usePlannedTrainings(fromDay: string) {
       setError(SAVE_ERROR);
       return false;
     }
-    setTrainings((current) => [...current, data].sort((a, b) => a.day.localeCompare(b.day)));
+    setTrainings((current) => [...current, data].sort(byDay));
     setError(null);
     return true;
   }, []);
+
+  /** Resolves to true once the change is stored. */
+  const updateTraining = useCallback(
+    async (id: string, payload: TrainingInsert): Promise<boolean> => {
+      const { data, error: updateError } = await supabase
+        .from('planned_trainings')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+      if (updateError) {
+        setError(SAVE_ERROR);
+        return false;
+      }
+      setTrainings((current) => current.map((t) => (t.id === id ? data : t)).sort(byDay));
+      setError(null);
+      return true;
+    },
+    [],
+  );
 
   const removeTraining = useCallback(async (id: string) => {
     let removed: PlannedTraining | undefined;
@@ -67,13 +89,11 @@ export function usePlannedTrainings(fromDay: string) {
     if (deleteError) {
       if (removed) {
         const restored = removed;
-        setTrainings((current) =>
-          [...current, restored].sort((a, b) => a.day.localeCompare(b.day)),
-        );
+        setTrainings((current) => [...current, restored].sort(byDay));
       }
       setError(SAVE_ERROR);
     }
   }, []);
 
-  return { trainings, isLoading, error, addTraining, removeTraining };
+  return { trainings, isLoading, error, addTraining, updateTraining, removeTraining };
 }

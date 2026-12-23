@@ -21,15 +21,16 @@ export const palette = {
     sunken: '#070C1B',
     raised: '#17213F',
   },
+  // Hairlines between rows are faint; `strong` is for outlines and minor ticks.
   line: {
-    DEFAULT: '#26335A',
+    DEFAULT: '#1C2748',
     strong: '#36467A',
   },
   ink: {
     DEFAULT: '#F3EFE3',
     muted: '#A9B0C6',
     subtle: '#8C94AE',
-    faint: '#4A5578',
+    faint: '#6E7AA0',
   },
   success: {
     DEFAULT: '#6FBF73',

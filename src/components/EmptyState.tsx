@@ -13,7 +13,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon: Icon, title, body }: EmptyStateProps) {
   return (
     <View className="items-center gap-2 px-6 py-10">
-      <Icon size={32} color={palette.ink.faint} strokeWidth={1.75} />
+      <Icon size={28} color={palette.ink.faint} strokeWidth={1.25} />
       <SmallHeader className="text-center">{title}</SmallHeader>
       <Caption className="text-center">{body}</Caption>
     </View>

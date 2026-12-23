@@ -63,6 +63,20 @@ export function useTodoEditor(todoId: string | undefined) {
     [todoId],
   );
 
+  /** Stores only the notes; resolves to true once stored. */
+  const saveNotes = useCallback(
+    async (notes: string): Promise<boolean> => {
+      if (todoId === undefined) return false;
+      const { error: writeError } = await supabase
+        .from('todos')
+        .update({ notes: notes.trim() || null })
+        .eq('id', todoId);
+      setError(writeError ? SAVE_ERROR : null);
+      return !writeError;
+    },
+    [todoId],
+  );
+
   const remove = useCallback(async (): Promise<boolean> => {
     if (todoId === undefined) return false;
     const { error: deleteError } = await supabase.from('todos').delete().eq('id', todoId);
@@ -73,5 +87,5 @@ export function useTodoEditor(todoId: string | undefined) {
     return true;
   }, [todoId]);
 
-  return { todo, isLoading, error, save, remove };
+  return { todo, isLoading, error, save, saveNotes, remove };
 }

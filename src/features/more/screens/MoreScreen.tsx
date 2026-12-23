@@ -8,56 +8,76 @@ import {
   Dumbbell,
   FolderOpen,
   Images,
+  ListPlus,
   type LucideIcon,
   NotebookPen,
 } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
-import { SectionCard } from '@/components/SectionCard';
-import { Text } from '@/components/Text';
-import { Caption } from '@/components/Typography';
+import { SectionHeader } from '@/components/SectionHeader';
+import { SmallHeader } from '@/components/Typography';
 import type { RootStackParamList } from '@/navigation/types';
 import { palette } from '@/theme/palette';
 
 interface Section {
   title: string;
   icon: LucideIcon;
-  /** The screen it opens; without one the row is still to come. */
-  route?: 'Fitness' | 'Activiteiten' | 'Trainingen';
+  route: 'Notities' | 'Backlog' | 'Fitness' | 'Trainingen' | 'Activiteiten';
 }
 
+/** In alphabetical order; the backlog stands apart, below them. */
 const SECTIONS: Section[] = [
-  { title: 'Fitness', icon: Dumbbell, route: 'Fitness' },
-  { title: 'Trainingen plannen', icon: CalendarCheck, route: 'Trainingen' },
   { title: 'Activiteiten', icon: Activity, route: 'Activiteiten' },
+  { title: 'Fitness', icon: Dumbbell, route: 'Fitness' },
+  { title: 'Notities', icon: NotebookPen, route: 'Notities' },
+  { title: 'Trainingen plannen', icon: CalendarCheck, route: 'Trainingen' },
+];
+const BACKLOG: Section = { title: 'Backlog', icon: ListPlus, route: 'Backlog' };
+
+const UPCOMING: Omit<Section, 'route'>[] = [
   { title: 'Agenda', icon: CalendarDays },
-  { title: 'Notities', icon: NotebookPen },
   { title: 'Drive', icon: FolderOpen },
   { title: "Foto's en reizen", icon: Images },
 ];
 
-export function MoreScreen() {
+function SectionRow({ title, icon: Icon, route }: Section) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => navigation.navigate(route)}
+      className="h-[54px] flex-row items-center gap-4 border-b border-line active:bg-surface-muted"
+    >
+      <Icon size={19} color={palette.accent.DEFAULT} strokeWidth={1.5} />
+      <SmallHeader className="flex-1 text-[17px] leading-[22px]">{title}</SmallHeader>
+      <ChevronRight size={16} color={palette.ink.faint} strokeWidth={1.5} />
+    </Pressable>
+  );
+}
 
+/** An index of everything without a tab of its own. */
+export function MoreScreen() {
   return (
     <Screen title="Meer">
-      <SectionCard padding="" className="overflow-hidden">
-        {SECTIONS.map(({ title, icon: Icon, route }, index) => (
-          <Pressable
-            key={title}
-            accessibilityRole="button"
-            disabled={!route}
-            onPress={route ? () => navigation.navigate(route) : undefined}
-            className={`flex-row items-center gap-3 px-4 py-3.5 ${index > 0 ? 'border-t border-line' : ''}`}
-          >
-            <Icon size={20} color={palette.ink.muted} strokeWidth={2} />
-            <Text className="flex-1 text-base">{title}</Text>
-            {route ? null : <Caption>Binnenkort</Caption>}
-            <ChevronRight size={18} color={palette.ink.faint} />
-          </Pressable>
+      <View>
+        {SECTIONS.map((section) => (
+          <SectionRow key={section.route} {...section} />
         ))}
-      </SectionCard>
+        {/* With the last row's own line this makes two. */}
+        <View className="mt-1 border-t border-line">
+          <SectionRow {...BACKLOG} />
+        </View>
+      </View>
+      <View>
+        <SectionHeader title="Binnenkort" />
+        {UPCOMING.map(({ title, icon: Icon }) => (
+          <View key={title} className="h-[46px] flex-row items-center gap-4 border-b border-line">
+            <Icon size={19} color={palette.ink.faint} strokeWidth={1.5} />
+            <SmallHeader className="text-ink-subtle">{title}</SmallHeader>
+          </View>
+        ))}
+      </View>
     </Screen>
   );
 }

@@ -46,9 +46,9 @@ export function FolderVisibilityDialog({
                 {folderLabel(folder.path)}
               </Text>
               <Icon
-                size={20}
+                size={18}
                 color={folder.hidden ? palette.ink.subtle : palette.accent.DEFAULT}
-                strokeWidth={2}
+                strokeWidth={1.5}
               />
             </Pressable>
           );
@@ -59,7 +59,7 @@ export function FolderVisibilityDialog({
         onPress={onClose}
         className="h-12 items-center justify-center rounded bg-accent"
       >
-        <Text className="font-semibold text-accent-fg">Klaar</Text>
+        <Text className="font-medium text-accent-fg">Klaar</Text>
       </Pressable>
     </Dialog>
   );
